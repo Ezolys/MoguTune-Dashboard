@@ -30,6 +30,8 @@ class Settings:
 	timezone: str
 	static_dir: str
 	allowed_origins: frozenset[str]
+	backend_api_url: str = ""
+	backend_api_secret: str = ""
 
 	@classmethod
 	def from_env(cls) -> Settings:
@@ -56,6 +58,8 @@ class Settings:
 			timezone=os.getenv("DASHBOARD_TIMEZONE", DEFAULT_TIMEZONE),
 			static_dir=os.getenv("DASHBOARD_STATIC_DIR", DEFAULT_STATIC_DIR),
 			allowed_origins=_env_set("DASHBOARD_ALLOWED_ORIGINS"),
+			backend_api_url=os.getenv("BACKEND_API_URL", "").rstrip("/"),
+			backend_api_secret=os.getenv("BACKEND_API_SECRET", ""),
 		)
 
 

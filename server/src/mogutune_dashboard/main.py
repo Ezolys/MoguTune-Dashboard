@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from mogutune_dashboard.access import AUTH_HEADER, AccessDeniedError, AccessUser, AccessVerifier, CurrentUser
 from mogutune_dashboard.config import get_settings
 from mogutune_dashboard.db import create_client
-from mogutune_dashboard.routers import commands, errors, guilds, maintenance, quiz, status
+from mogutune_dashboard.routers import analysis, commands, errors, guilds, maintenance, quiz, status
 
 if TYPE_CHECKING:
 	from collections.abc import AsyncIterator
@@ -119,6 +119,7 @@ app.include_router(commands.router)
 app.include_router(quiz.router)
 app.include_router(errors.router)
 app.include_router(maintenance.router)
+app.include_router(analysis.router)
 
 
 def _static_dir() -> Path:

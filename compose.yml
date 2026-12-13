@@ -17,6 +17,10 @@ services:
       DB_URI: ${DB_URI:?error}
       DB_NAME: ${DB_NAME:-mogutune}
 
+      # サビ解析の一覧・手動解析に使う API [Option]
+      BACKEND_API_URL: ${BACKEND_API_URL:-}
+      BACKEND_API_SECRET: ${BACKEND_API_SECRET:-}
+
       # Cloudflare Access [Required]
       CF_ACCESS_TEAM_DOMAIN: ${CF_ACCESS_TEAM_DOMAIN:?error}
       CF_ACCESS_AUD: ${CF_ACCESS_AUD:?error}

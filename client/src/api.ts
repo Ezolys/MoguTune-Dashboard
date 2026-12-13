@@ -1,5 +1,8 @@
 import type {
 	ActiveQuizResponse,
+	AnalysisDetail,
+	AnalysisListResponse,
+	AnalysisQueueResponse,
 	CommandLogsResponse,
 	CommandSummary,
 	ErrorDetail,
@@ -61,4 +64,10 @@ export const api = {
 	maintenance: () => request<MaintenanceState>("/maintenance"),
 	updateMaintenance: (enabled: boolean, message: string | null) =>
 		request<MaintenanceState>("/maintenance", { method: "PUT", body: JSON.stringify({ enabled, message }) }),
+
+	analysisList: (params: { q?: string; limit: number; offset: number }) =>
+		request<AnalysisListResponse>(`/analysis/list${query({ ...params })}`),
+	analysisDetail: (videoId: string) => request<AnalysisDetail>(`/analysis/${encodeURIComponent(videoId)}`),
+	analysisQueue: (url: string) =>
+		request<AnalysisQueueResponse>("/analysis/queue", { method: "POST", body: JSON.stringify({ url }) }),
 };
