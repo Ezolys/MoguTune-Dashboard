@@ -199,3 +199,27 @@ export interface AnalysisQueueResponse {
 	skipped: number;
 	video_ids: string[];
 }
+
+export type AnalysisJobStatus = "queued" | "running" | "error";
+
+export interface AnalysisJob {
+	video_id: string;
+	url: string;
+	status: AnalysisJobStatus;
+	queued_at: number | null;
+	started_at: number | null;
+	finished_at: number | null;
+	locked_by: string | null;
+	attempts: number;
+	error: string | null;
+	title: string | null;
+	author: string | null;
+}
+
+export interface AnalysisQueueStatus {
+	queued: number;
+	running: number;
+	error: number;
+	updated_at: number;
+	items: AnalysisJob[];
+}

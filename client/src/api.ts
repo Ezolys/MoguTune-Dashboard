@@ -3,6 +3,7 @@ import type {
 	AnalysisDetail,
 	AnalysisListResponse,
 	AnalysisQueueResponse,
+	AnalysisQueueStatus,
 	CommandLogsResponse,
 	CommandSummary,
 	ErrorDetail,
@@ -70,4 +71,5 @@ export const api = {
 	analysisDetail: (videoId: string) => request<AnalysisDetail>(`/analysis/${encodeURIComponent(videoId)}`),
 	analysisQueue: (url: string) =>
 		request<AnalysisQueueResponse>("/analysis/queue", { method: "POST", body: JSON.stringify({ url }) }),
+	analysisJobs: () => request<AnalysisQueueStatus>("/analysis/queue"),
 };

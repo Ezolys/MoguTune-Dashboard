@@ -5,7 +5,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { Badge, EmptyState, ErrorNotice, Loading, MONO_CELL, PageHeader, Pagination, Panel, TABLE_CLASS } from "../components/ui";
 import { formatDateTime } from "../format";
-import type { AnalysisDetail } from "../types";
+import type { AnalysisDetail, AnalysisJob } from "../types";
 
 const LIMIT = 25;
 
@@ -58,6 +58,26 @@ function formatEpoch(value: number | null | undefined): string {
 	return formatDateTime(new Date(value * 1000).toISOString());
 }
 
+const JOB_STATUS: Record<AnalysisJob["status"], { label: string; tone: "blue" | "amber" | "red" }> = {
+	running: { label: "解析中", tone: "blue" },
+	queued: { label: "待機中", tone: "amber" },
+	error: { label: "失敗", tone: "red" },
+};
+
+function jobElapsed(job: AnalysisJob): string {
+	if (job.status === "running") {
+		return job.started_at ? formatSeconds(Date.now() / 1000 - job.started_at) : "-";
+	}
+	if (job.status === "queued") {
+		return job.queued_at ? formatSeconds(Date.now() / 1000 - job.queued_at) : "-";
+	}
+	const start = job.started_at ?? job.queued_at;
+	if (start && job.finished_at) {
+		return formatSeconds(job.finished_at - start);
+	}
+	return "-";
+}
+
 export function Analysis() {
 	const [offset, setOffset] = useState(0);
 	const [searchInput, setSearchInput] = useState("");
@@ -78,6 +98,11 @@ export function Analysis() {
 		queryFn: () => api.analysisDetail(selectedId as string),
 		enabled: selectedId !== null,
 	});
+	const jobsQuery = useQuery({
+		queryKey: ["analysis", "jobs"],
+		queryFn: () => api.analysisJobs(),
+		refetchInterval: 5_000,
+	});
 	const queueMutation = useMutation({
 		mutationFn: () => api.analysisQueue(url.trim()),
 		onSuccess: (data) => {
@@ -85,6 +110,7 @@ export function Analysis() {
 			setQueueError(null);
 			setUrl("");
 			void queryClient.invalidateQueries({ queryKey: ["analysis", "list"] });
+			void queryClient.invalidateQueries({ queryKey: ["analysis", "jobs"] });
 		},
 		onError: (error) => {
 			setQueueError(error instanceof Error ? error.message : String(error));
@@ -129,6 +155,74 @@ export function Analysis() {
 				{queueError && (
 					<div className="alert alert-error alert-soft mt-3 text-sm" role="alert">
 						{queueError}
+					</div>
+				)}
+			</Panel>
+
+			<Panel
+				title="解析キュー"
+				className="mb-4"
+				action={
+					<div className="flex items-center gap-1.5">
+						<Badge tone={(jobsQuery.data?.running ?? 0) > 0 ? "blue" : "slate"}>解析中 {jobsQuery.data?.running ?? 0}</Badge>
+						<Badge tone="amber">待機 {jobsQuery.data?.queued ?? 0}</Badge>
+						{(jobsQuery.data?.error ?? 0) > 0 && <Badge tone="red">失敗 {jobsQuery.data?.error}</Badge>}
+					</div>
+				}
+			>
+				{jobsQuery.isLoading ? (
+					<Loading />
+				) : jobsQuery.error ? (
+					<ErrorNotice error={jobsQuery.error} />
+				) : (jobsQuery.data?.items.length ?? 0) === 0 ? (
+					<EmptyState title="キューは空です" hint="上のフォームから楽曲・プレイリストを追加できます" />
+				) : (
+					<div className="overflow-x-auto">
+						<table className={TABLE_CLASS}>
+							<thead>
+								<tr>
+									<th>曲名</th>
+									<th>状態</th>
+									<th>経過</th>
+									<th>試行</th>
+									<th>サーバー</th>
+									<th />
+								</tr>
+							</thead>
+							<tbody>
+								{jobsQuery.data?.items.map((job) => (
+									<tr key={job.video_id}>
+										<td className="max-w-96">
+											<p className="truncate font-bold">{job.title ?? job.video_id}</p>
+											{job.status === "error" && job.error ? (
+												<p className="truncate text-xs text-error/80" title={job.error}>
+													{job.error}
+												</p>
+											) : (
+												<p className="text-xs text-base-content/40">{job.title ? job.video_id : (job.author ?? "初回解析")}</p>
+											)}
+										</td>
+										<td>
+											<Badge tone={JOB_STATUS[job.status].tone}>{JOB_STATUS[job.status].label}</Badge>
+										</td>
+										<td className={`${MONO_CELL} whitespace-nowrap text-base-content/50`}>{jobElapsed(job)}</td>
+										<td className={`${MONO_CELL} text-base-content/50`}>{job.attempts}</td>
+										<td className={`${MONO_CELL} whitespace-nowrap text-base-content/50`}>{job.locked_by ?? "-"}</td>
+										<td className="text-right">
+											<a
+												className="btn btn-ghost btn-xs"
+												href={`https://www.youtube.com/watch?v=${job.video_id}`}
+												target="_blank"
+												rel="noreferrer"
+												aria-label="YouTube で開く"
+											>
+												<ExternalLink className="size-3.5" />
+											</a>
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
 					</div>
 				)}
 			</Panel>

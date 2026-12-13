@@ -77,6 +77,12 @@ async def analysis_list(
 	return await _request(request, "GET", "/analysis/list", params={"q": q, "limit": limit, "offset": offset})
 
 
+@router.get("/queue")
+async def analysis_queue_status(request: Request) -> object:
+	"""解析キューの現在の状態を返す"""
+	return await _request(request, "GET", "/analysis/queue")
+
+
 @router.get("/{video_id}")
 async def analysis_detail(request: Request, video_id: str) -> object:
 	"""1曲の解析詳細を返す"""
