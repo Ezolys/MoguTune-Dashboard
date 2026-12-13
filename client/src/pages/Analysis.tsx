@@ -51,6 +51,17 @@ function formatSeconds(value: number | null | undefined): string {
 	return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
+function formatDuration(value: number | null | undefined): string {
+	if (value === null || value === undefined || !Number.isFinite(value)) {
+		return "-";
+	}
+	const total = Math.max(0, Math.round(value));
+	if (total < 60) {
+		return `${total}秒`;
+	}
+	return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
 function formatEpoch(value: number | null | undefined): string {
 	if (value === null || value === undefined) {
 		return "-";
@@ -190,37 +201,42 @@ export function Analysis() {
 								</tr>
 							</thead>
 							<tbody>
-								{jobsQuery.data?.items.map((job) => (
-									<tr key={job.video_id}>
-										<td className="max-w-96">
-											<p className="truncate font-bold">{job.title ?? job.video_id}</p>
-											{job.status === "error" && job.error ? (
-												<p className="truncate text-xs text-error/80" title={job.error}>
-													{job.error}
-												</p>
-											) : (
-												<p className="text-xs text-base-content/40">{job.title ? job.video_id : (job.author ?? "初回解析")}</p>
-											)}
-										</td>
-										<td>
-											<Badge tone={JOB_STATUS[job.status].tone}>{JOB_STATUS[job.status].label}</Badge>
-										</td>
-										<td className={`${MONO_CELL} whitespace-nowrap text-base-content/50`}>{jobElapsed(job)}</td>
-										<td className={`${MONO_CELL} text-base-content/50`}>{job.attempts}</td>
-										<td className={`${MONO_CELL} whitespace-nowrap text-base-content/50`}>{job.locked_by ?? "-"}</td>
-										<td className="text-right">
-											<a
-												className="btn btn-ghost btn-xs"
-												href={`https://www.youtube.com/watch?v=${job.video_id}`}
-												target="_blank"
-												rel="noreferrer"
-												aria-label="YouTube で開く"
-											>
-												<ExternalLink className="size-3.5" />
-											</a>
-										</td>
-									</tr>
-								))}
+								{jobsQuery.data?.items.map((job) => {
+									const retrying = job.status === "queued" && job.attempts > 0;
+									return (
+										<tr key={job.video_id}>
+											<td className="max-w-96">
+												<p className="truncate font-bold">{job.title ?? job.video_id}</p>
+												{job.error ? (
+													<p className="truncate text-xs text-error/80" title={job.error}>
+														{job.error}
+													</p>
+												) : (
+													<p className="text-xs text-base-content/40">{job.title ? job.video_id : (job.author ?? "初回解析")}</p>
+												)}
+											</td>
+											<td>
+												<Badge tone={retrying ? "amber" : JOB_STATUS[job.status].tone}>{retrying ? "再試行待ち" : JOB_STATUS[job.status].label}</Badge>
+											</td>
+											<td className={`${MONO_CELL} whitespace-nowrap text-base-content/50`}>
+												{retrying && job.retry_at ? `再試行まで ${formatSeconds(job.retry_at - Date.now() / 1000)}` : jobElapsed(job)}
+											</td>
+											<td className={`${MONO_CELL} text-base-content/50`}>{job.attempts}</td>
+											<td className={`${MONO_CELL} whitespace-nowrap text-base-content/50`}>{job.locked_by ?? "-"}</td>
+											<td className="text-right">
+												<a
+													className="btn btn-ghost btn-xs"
+													href={`https://www.youtube.com/watch?v=${job.video_id}`}
+													target="_blank"
+													rel="noreferrer"
+													aria-label="YouTube で開く"
+												>
+													<ExternalLink className="size-3.5" />
+												</a>
+											</td>
+										</tr>
+									);
+								})}
 							</tbody>
 						</table>
 					</div>
@@ -260,6 +276,7 @@ export function Analysis() {
 									<tr>
 										<th>曲名</th>
 										<th>長さ</th>
+										<th>解析時間</th>
 										<th>サビ</th>
 										<th>解析日時</th>
 										<th />
@@ -273,6 +290,7 @@ export function Analysis() {
 												<p className="text-xs text-base-content/40">{item.author ?? item.video_id}</p>
 											</td>
 											<td className={`${MONO_CELL} whitespace-nowrap`}>{formatSeconds(item.duration)}</td>
+											<td className={`${MONO_CELL} whitespace-nowrap text-base-content/60`}>{formatDuration(item.elapsed_seconds)}</td>
 											<td>
 												<Badge tone="blue">{item.chorus_count} 箇所</Badge>
 											</td>
@@ -335,6 +353,7 @@ function AnalysisDetailView({ detail }: { detail: AnalysisDetail }) {
 			<p className="mt-0.5 text-sm text-base-content/50">{detail.author ?? detail.video_id}</p>
 			<div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-base-content/50">
 				<span>長さ: {formatSeconds(detail.duration)}</span>
+				<span>解析時間: {formatDuration(detail.elapsed_seconds)}</span>
 				<span>サビ: {detail.chorus.length} 箇所</span>
 				<span>解析日時: {formatEpoch(detail.analyzed_at)}</span>
 				<a className="link link-primary" href={`https://www.youtube.com/watch?v=${detail.video_id}`} target="_blank" rel="noreferrer">

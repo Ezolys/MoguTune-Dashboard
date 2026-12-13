@@ -164,6 +164,7 @@ export interface AnalysisListItem {
 	author: string | null;
 	duration: number | null;
 	analyzed_at: number | null;
+	elapsed_seconds: number | null;
 	chorus_count: number;
 }
 
@@ -190,6 +191,7 @@ export interface AnalysisDetail {
 	author: string | null;
 	duration: number | null;
 	analyzed_at: number | null;
+	elapsed_seconds: number | null;
 	sections: AnalysisSection[];
 	chorus: AnalysisChorus[];
 }
@@ -207,6 +209,7 @@ export interface AnalysisJob {
 	url: string;
 	status: AnalysisJobStatus;
 	queued_at: number | null;
+	retry_at: number | null;
 	started_at: number | null;
 	finished_at: number | null;
 	locked_by: string | null;
