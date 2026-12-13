@@ -7,6 +7,7 @@ import "@fontsource/line-seed-jp/400.css";
 import "@fontsource/line-seed-jp/700.css";
 import "@fontsource/line-seed-jp/800.css";
 import { Layout } from "./components/Layout";
+import { Analysis } from "./pages/Analysis";
 import { Commands } from "./pages/Commands";
 import { Errors } from "./pages/Errors";
 import { Guilds } from "./pages/Guilds";
@@ -32,6 +33,7 @@ createRoot(document.getElementById("root")!).render(
 					<Route element={<Layout />}>
 						<Route index element={<Overview />} />
 						<Route path="commands" element={<Commands />} />
+						<Route path="analysis" element={<Analysis />} />
 						<Route path="quiz" element={<Quiz />} />
 						<Route path="errors" element={<Errors />} />
 						<Route path="guilds" element={<Guilds />} />

@@ -157,3 +157,45 @@ export interface MaintenanceState {
 	updated_by: string | null;
 	updated_at: string | null;
 }
+
+export interface AnalysisListItem {
+	video_id: string;
+	title: string | null;
+	author: string | null;
+	duration: number | null;
+	analyzed_at: number | null;
+	chorus_count: number;
+}
+
+export interface AnalysisListResponse {
+	items: AnalysisListItem[];
+	total: number;
+}
+
+export interface AnalysisSection {
+	index: number;
+	start: number;
+	end: number;
+	label: string;
+}
+
+export interface AnalysisChorus {
+	start: number;
+	end: number;
+}
+
+export interface AnalysisDetail {
+	video_id: string;
+	title: string | null;
+	author: string | null;
+	duration: number | null;
+	analyzed_at: number | null;
+	sections: AnalysisSection[];
+	chorus: AnalysisChorus[];
+}
+
+export interface AnalysisQueueResponse {
+	queued: number;
+	skipped: number;
+	video_ids: string[];
+}

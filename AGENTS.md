@@ -27,4 +27,4 @@ npm run build   # tsc --noEmit + vite build
 
 ## データ
 
-Bot が書き込む MongoDB コレクションを読み取り専用で参照する。書き込むのは `bot_state` (`_id = "maintenance"`) のみ。日付の区切りは `DASHBOARD_TIMEZONE` (デフォルト Asia/Tokyo) で、集計は MongoDB の aggregation を使う。API は `/api/status` `/api/guilds` `/api/commands/*` `/api/quiz/*` `/api/errors/*` `/api/maintenance`。
+Bot が書き込む MongoDB コレクションを読み取り専用で参照する。書き込むのは `bot_state` (`_id = "maintenance"`) のみ。日付の区切りは `DASHBOARD_TIMEZONE` (デフォルト Asia/Tokyo) で、集計は MongoDB の aggregation を使う。サビ解析の一覧・詳細・手動投入は MoguTune-API へプロキシする (`BACKEND_API_URL` / `BACKEND_API_SECRET`)。API は `/api/status` `/api/guilds` `/api/commands/*` `/api/quiz/*` `/api/errors/*` `/api/maintenance` `/api/analysis/*`。
