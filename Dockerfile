@@ -2,9 +2,9 @@
 FROM node:22-alpine AS client-build
 
 WORKDIR /client
-COPY dashboard/client/package.json dashboard/client/package-lock.json ./
+COPY client/package.json client/package-lock.json ./
 RUN npm ci
-COPY dashboard/client/ ./
+COPY client/ ./
 RUN npm run build
 
 # ---- サーバー (FastAPI) ----
@@ -19,10 +19,10 @@ WORKDIR /app
 RUN pip install --no-cache-dir uv
 
 # 依存関係のみ先にインストールしてレイヤーをキャッシュする
-COPY dashboard/server/pyproject.toml dashboard/server/uv.lock ./
+COPY server/pyproject.toml server/uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
-COPY dashboard/server/src /app/src
+COPY server/src /app/src
 RUN uv sync --frozen --no-dev
 
 # ビルド済みクライアントを FastAPI が静的配信する

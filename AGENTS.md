@@ -1,0 +1,30 @@
+# AGENTS.md
+
+## 開発コマンド
+
+```bash
+# サーバー (server)
+uv sync
+uv run ruff check .
+uv run ruff format .
+uv run pytest
+
+# クライアント (client)
+npm install
+npm run dev
+npm run build   # tsc --noEmit + vite build
+```
+
+## 構成
+
+- `server/src/mogutune_dashboard/`: FastAPI。`config.py` 環境変数、`db.py` MongoDB、`access.py` Cloudflare Access (JWKS) 検証、`routers/` API、`utils.py` 集計ヘルパー
+- `client/src/`: React。`api.ts` API 呼び出し、`pages/` 各画面、`components/` 共通 UI とチャート、`index.css` に DaisyUI テーマ
+- `Dockerfile`: マルチステージ (client build → FastAPI が `/app/static` を配信)。`compose.yml` で `127.0.0.1:${DASHBOARD_PORT:-8787}` に公開
+
+## 認証・セキュリティ
+
+認証は Cloudflare Access に一任する。オリジン側でも `Cf-Access-Jwt-Assertion` を JWKS 検証 (`access.py`) し、`DASHBOARD_ALLOWED_EMAILS` で追加制限する。更新系リクエストは Origin チェックで CSRF 対策する (`main.py`)。`DASHBOARD_AUTH_DISABLED=true` は開発時のみ。
+
+## データ
+
+Bot が書き込む MongoDB コレクションを読み取り専用で参照する。書き込むのは `bot_state` (`_id = "maintenance"`) のみ。日付の区切りは `DASHBOARD_TIMEZONE` (デフォルト Asia/Tokyo) で、集計は MongoDB の aggregation を使う。API は `/api/status` `/api/guilds` `/api/commands/*` `/api/quiz/*` `/api/errors/*` `/api/maintenance`。
