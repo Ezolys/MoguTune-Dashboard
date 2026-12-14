@@ -283,6 +283,7 @@ export function Analysis() {
 										<th>解析時間</th>
 										<th>サビ</th>
 										<th>解析日時</th>
+										<th>サーバー</th>
 										<th />
 									</tr>
 								</thead>
@@ -302,6 +303,7 @@ export function Analysis() {
 												<Badge tone="blue">{item.chorus_count} 箇所</Badge>
 											</td>
 											<td className={`${MONO_CELL} whitespace-nowrap text-base-content/50`}>{formatEpoch(item.analyzed_at)}</td>
+											<td className={`${MONO_CELL} whitespace-nowrap text-base-content/50`}>{item.analyzed_by ?? "-"}</td>
 											<td className="text-right">
 												<a
 													className="btn btn-ghost btn-xs"
@@ -363,6 +365,7 @@ function AnalysisDetailView({ detail }: { detail: AnalysisDetail }) {
 				<span>解析時間: {formatDuration(detail.elapsed_seconds)}</span>
 				<span>サビ: {detail.chorus.length} 箇所</span>
 				<span>解析日時: {formatEpoch(detail.analyzed_at)}</span>
+				<span>解析: {detail.analyzed_by ?? "-"}</span>
 				{detail.platform === "soundcloud" && <Badge tone="slate">SoundCloud</Badge>}
 				<a className="link link-primary" href={sourceUrl(detail.video_id, detail.url)} target="_blank" rel="noreferrer">
 					元のページを開く
