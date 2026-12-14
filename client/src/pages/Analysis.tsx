@@ -69,6 +69,10 @@ function formatEpoch(value: number | null | undefined): string {
 	return formatDateTime(new Date(value * 1000).toISOString());
 }
 
+function sourceUrl(videoId: string, url: string | null | undefined): string {
+	return url !== null && url !== undefined && url !== "" ? url : `https://www.youtube.com/watch?v=${videoId}`;
+}
+
 const JOB_STATUS: Record<AnalysisJob["status"], { label: string; tone: "blue" | "amber" | "red" }> = {
 	running: { label: "解析中", tone: "blue" },
 	queued: { label: "待機中", tone: "amber" },
@@ -226,10 +230,10 @@ export function Analysis() {
 											<td className="text-right">
 												<a
 													className="btn btn-ghost btn-xs"
-													href={`https://www.youtube.com/watch?v=${job.video_id}`}
+													href={sourceUrl(job.video_id, job.url)}
 													target="_blank"
 													rel="noreferrer"
-													aria-label="YouTube で開く"
+													aria-label="元のページを開く"
 												>
 													<ExternalLink className="size-3.5" />
 												</a>
@@ -287,7 +291,10 @@ export function Analysis() {
 										<tr key={item.video_id} className="cursor-pointer" onClick={() => setSelectedId(item.video_id)}>
 											<td className="max-w-96">
 												<p className="truncate font-bold">{item.title ?? "(曲名未取得)"}</p>
-												<p className="text-xs text-base-content/40">{item.author ?? item.video_id}</p>
+												<p className="flex items-center gap-1.5 text-xs text-base-content/40">
+													<span className="truncate">{item.author ?? item.video_id}</span>
+													{item.platform === "soundcloud" && <Badge tone="slate">SoundCloud</Badge>}
+												</p>
 											</td>
 											<td className={`${MONO_CELL} whitespace-nowrap`}>{formatSeconds(item.duration)}</td>
 											<td className={`${MONO_CELL} whitespace-nowrap text-base-content/60`}>{formatDuration(item.elapsed_seconds)}</td>
@@ -298,11 +305,11 @@ export function Analysis() {
 											<td className="text-right">
 												<a
 													className="btn btn-ghost btn-xs"
-													href={`https://www.youtube.com/watch?v=${item.video_id}`}
+													href={sourceUrl(item.video_id, item.url)}
 													target="_blank"
 													rel="noreferrer"
 													onClick={(event) => event.stopPropagation()}
-													aria-label="YouTube で開く"
+													aria-label="元のページを開く"
 												>
 													<ExternalLink className="size-3.5" />
 												</a>
@@ -356,8 +363,9 @@ function AnalysisDetailView({ detail }: { detail: AnalysisDetail }) {
 				<span>解析時間: {formatDuration(detail.elapsed_seconds)}</span>
 				<span>サビ: {detail.chorus.length} 箇所</span>
 				<span>解析日時: {formatEpoch(detail.analyzed_at)}</span>
-				<a className="link link-primary" href={`https://www.youtube.com/watch?v=${detail.video_id}`} target="_blank" rel="noreferrer">
-					YouTube で開く
+				{detail.platform === "soundcloud" && <Badge tone="slate">SoundCloud</Badge>}
+				<a className="link link-primary" href={sourceUrl(detail.video_id, detail.url)} target="_blank" rel="noreferrer">
+					元のページを開く
 				</a>
 			</div>
 

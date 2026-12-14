@@ -165,6 +165,8 @@ export interface AnalysisListItem {
 	duration: number | null;
 	analyzed_at: number | null;
 	elapsed_seconds: number | null;
+	url: string | null;
+	platform: string | null;
 	chorus_count: number;
 }
 
@@ -192,6 +194,8 @@ export interface AnalysisDetail {
 	duration: number | null;
 	analyzed_at: number | null;
 	elapsed_seconds: number | null;
+	url: string | null;
+	platform: string | null;
 	sections: AnalysisSection[];
 	chorus: AnalysisChorus[];
 }
