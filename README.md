@@ -1,6 +1,6 @@
 # MoguTune Dashboard
 
-[MoguTune](https://github.com/Ezolys/MoguTune) の管理ダッシュボード。Bot とは独立したコンテナで動作し、Bot が MongoDB に書き込むテレメトリ (`command_logs` / `internal_errors` / `bot_status` / `guilds` / `quiz_history`) を表示します。書き込むのはメンテナンスモードの `bot_state` (`_id = "maintenance"`) のみです。
+[MoguTune](https://github.com/Ezolys/MoguTune) の管理ダッシュボード。Bot とは独立したコンテナで動作し、Bot が MongoDB に書き込むテレメトリ (`command_logs` / `internal_errors` / `bot_status` / `guilds` / `quiz_history`) を表示します。書き込みはメンテナンスモードの `bot_state` (`_id = "maintenance"`) と、`BACKEND_API_URL` 経由で YTMostReplayedAPI に送るフィードバック修正 (楽曲名・サビ位置の手動上書き) のみです。
 
 ## 構成
 
@@ -53,6 +53,8 @@ docker compose up -d --build
 | `DASHBOARD_AUTH_DISABLED` | | 認証を無効化 (開発時のみ。デフォルト: `false`) |
 | `DASHBOARD_PORT` | | 公開ポート (デフォルト: `8787`) |
 | `DASHBOARD_STATIC_DIR` | | 静的ファイルのディレクトリ (デフォルト: `client/dist`) |
+| `BACKEND_API_URL` | | バックエンド API (MoguTune-API / YTMostReplayedAPI) の URL (例: `http://muscat:2334`)。サビ解析・フィードバック画面用 |
+| `BACKEND_API_SECRET` | | バックエンド API の `Secret` ヘッダー値 |
 
 ## 開発コマンド
 
@@ -70,7 +72,7 @@ npm run build   # tsc --noEmit + vite build
 
 ## API
 
-`/api/status` `/api/guilds` `/api/commands/*` `/api/quiz/*` `/api/errors/*` `/api/maintenance` `/healthz`
+`/api/status` `/api/guilds` `/api/commands/*` `/api/quiz/*` `/api/errors/*` `/api/analysis/*` `/api/feedback` `/api/feedback/{id}/title` `/api/feedback/{id}/chorus` `/api/overrides/*` `/api/maintenance` `/healthz`
 
 ## ライセンス
 

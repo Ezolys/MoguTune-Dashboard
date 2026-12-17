@@ -10,6 +10,7 @@ import { Layout } from "./components/Layout";
 import { Analysis } from "./pages/Analysis";
 import { Commands } from "./pages/Commands";
 import { Errors } from "./pages/Errors";
+import { Feedback } from "./pages/Feedback";
 import { Guilds } from "./pages/Guilds";
 import { Maintenance } from "./pages/Maintenance";
 import { Overview } from "./pages/Overview";
@@ -36,6 +37,7 @@ createRoot(document.getElementById("root")!).render(
 						<Route path="analysis" element={<Analysis />} />
 						<Route path="quiz" element={<Quiz />} />
 						<Route path="errors" element={<Errors />} />
+						<Route path="feedback" element={<Feedback />} />
 						<Route path="guilds" element={<Guilds />} />
 						<Route path="maintenance" element={<Maintenance />} />
 					</Route>

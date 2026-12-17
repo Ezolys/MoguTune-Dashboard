@@ -17,7 +17,7 @@ services:
       DB_URI: ${DB_URI:?error}
       DB_NAME: ${DB_NAME:-mogutune}
 
-      # サビ解析の一覧・手動解析に使う API [Option]
+      # サビ解析・フィードバック閲覧・手動修正に使う API [Option]
       BACKEND_API_URL: ${BACKEND_API_URL:-}
       BACKEND_API_SECRET: ${BACKEND_API_SECRET:-}
 

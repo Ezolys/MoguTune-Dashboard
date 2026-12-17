@@ -9,6 +9,9 @@ import type {
 	ErrorDetail,
 	ErrorsResponse,
 	ErrorSummary,
+	FeedbackResponse,
+	FeedbackStatus,
+	FeedbackType,
 	Guild,
 	MaintenanceState,
 	QuizHistoryResponse,
@@ -72,4 +75,21 @@ export const api = {
 	analysisQueue: (url: string) =>
 		request<AnalysisQueueResponse>("/analysis/queue", { method: "POST", body: JSON.stringify({ url }) }),
 	analysisJobs: () => request<AnalysisQueueStatus>("/analysis/queue"),
+
+	feedback: (params: { limit: number; offset: number; type?: FeedbackType; status?: FeedbackStatus }) =>
+		request<FeedbackResponse>(`/feedback${query({ ...params })}`),
+	fixFeedbackTitle: (feedbackId: string, title: string, artist: string | null) =>
+		request<{ video_id: string; status?: FeedbackStatus }>(`/feedback/${encodeURIComponent(feedbackId)}/title`, {
+			method: "PUT",
+			body: JSON.stringify({ title, artist }),
+		}),
+	fixFeedbackChorus: (feedbackId: string, startTime: number, endTime: number | null) =>
+		request<{ video_id: string; status?: FeedbackStatus }>(`/feedback/${encodeURIComponent(feedbackId)}/chorus`, {
+			method: "PUT",
+			body: JSON.stringify({ start_time: startTime, end_time: endTime }),
+		}),
+	deleteTitleOverride: (videoId: string) =>
+		request<{ deleted: number }>(`/overrides/titles/${encodeURIComponent(videoId)}`, { method: "DELETE" }),
+	deleteChorusOverride: (videoId: string) =>
+		request<{ deleted: number }>(`/overrides/chorus/${encodeURIComponent(videoId)}`, { method: "DELETE" }),
 };

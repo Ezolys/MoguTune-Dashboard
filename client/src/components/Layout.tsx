@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { AudioLines, LayoutDashboard, Menu, Music2, Server, Terminal, TriangleAlert, Wrench } from "lucide-react";
+import { AudioLines, LayoutDashboard, Menu, MessageSquare, Music2, Server, Terminal, TriangleAlert, Wrench } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 
@@ -12,6 +12,7 @@ const NAV_ITEMS = [
 	{ to: "/quiz", label: "クイズ", icon: AudioLines },
 	{ to: "/analysis", label: "サビ解析", icon: Music2 },
 	{ to: "/errors", label: "エラー", icon: TriangleAlert },
+	{ to: "/feedback", label: "フィードバック", icon: MessageSquare },
 	{ to: "/guilds", label: "サーバー", icon: Server },
 	{ to: "/maintenance", label: "メンテナンス", icon: Wrench },
 ];

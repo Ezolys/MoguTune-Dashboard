@@ -232,3 +232,49 @@ export interface AnalysisQueueStatus {
 	updated_at: number;
 	items: AnalysisJob[];
 }
+
+export type FeedbackType = "title" | "chorus";
+export type FeedbackStatus = "open" | "resolved";
+
+export interface TitleOverride {
+	title: string;
+	artist: string | null;
+	updated_at: string | null;
+	updated_by: string | null;
+}
+
+export interface ChorusOverride {
+	start_time: number;
+	end_time: number | null;
+	updated_at: string | null;
+	updated_by: string | null;
+}
+
+export interface FeedbackItem {
+	id: string;
+	type: FeedbackType;
+	status: FeedbackStatus;
+	guild_id: number;
+	channel_id: number | null;
+	user_id: number;
+	user_name: string;
+	query: string | null;
+	question_number: number;
+	question_total: number;
+	video_id: string | null;
+	uri: string | null;
+	source_name: string | null;
+	reported_title: string | null;
+	reported_author: string | null;
+	message: string;
+	created_at: string;
+	resolved_at?: string | null;
+	resolved_by?: string | null;
+	title_override: TitleOverride | null;
+	chorus_override: ChorusOverride | null;
+}
+
+export interface FeedbackResponse {
+	items: FeedbackItem[];
+	total: number;
+}
