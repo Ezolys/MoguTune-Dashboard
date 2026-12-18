@@ -88,6 +88,8 @@ export const api = {
 			method: "PUT",
 			body: JSON.stringify({ start_time: startTime, end_time: endTime }),
 		}),
+	deleteFeedback: (feedbackId: string) =>
+		request<{ deleted: number }>(`/feedback/${encodeURIComponent(feedbackId)}`, { method: "DELETE" }),
 	deleteTitleOverride: (videoId: string) =>
 		request<{ deleted: number }>(`/overrides/titles/${encodeURIComponent(videoId)}`, { method: "DELETE" }),
 	deleteChorusOverride: (videoId: string) =>

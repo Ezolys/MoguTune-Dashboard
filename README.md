@@ -72,7 +72,7 @@ npm run build   # tsc --noEmit + vite build
 
 ## API
 
-`/api/status` `/api/guilds` `/api/commands/*` `/api/quiz/*` `/api/errors/*` `/api/analysis/*` `/api/feedback` `/api/feedback/{id}/title` `/api/feedback/{id}/chorus` `/api/overrides/*` `/api/maintenance` `/healthz`
+`/api/status` `/api/guilds` `/api/commands/*` `/api/quiz/*` `/api/errors/*` `/api/analysis/*` `/api/feedback` `/api/feedback/{id}` `/api/feedback/{id}/title` `/api/feedback/{id}/chorus` `/api/overrides/*` `/api/maintenance` `/healthz`
 
 ## ライセンス
 

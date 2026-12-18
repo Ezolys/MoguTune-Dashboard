@@ -110,6 +110,20 @@ async def test_delete_chorus_override_and_backend_error(monkeypatch: pytest.Monk
 	assert exc_info.value.detail == "Feedback not found"
 
 
+async def test_delete_feedback_proxies_and_passes_conflict(monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setattr(feedback, "get_settings", _get_settings)
+	http = FakeHttp(FakeResponse(payload={"detail": "OK", "data": {"deleted": 1}}))
+	result = await feedback.delete_feedback("feedback-id", http=http)
+	assert result == {"deleted": 1}
+	assert http.calls[0][:2] == ("DELETE", "http://backend:2334/feedback/feedback-id")
+
+	conflict_http = FakeHttp(FakeResponse(status_code=409, payload={"detail": "Feedback has overrides"}))
+	with pytest.raises(HTTPException) as exc_info:
+		await feedback.delete_feedback("with-overrides", http=conflict_http)
+	assert exc_info.value.status_code == 409
+	assert exc_info.value.detail == "Feedback has overrides"
+
+
 async def test_missing_backend_url_returns_503(monkeypatch: pytest.MonkeyPatch) -> None:
 	monkeypatch.setattr(feedback, "get_settings", lambda: _settings(backend_api_url=""))
 	http = FakeHttp(FakeResponse(payload={"detail": "OK", "data": {"items": [], "total": 0}}))

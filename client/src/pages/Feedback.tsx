@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, X } from "lucide-react";
+import { ExternalLink, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { api } from "../api";
@@ -56,8 +56,8 @@ function videoLink(item: FeedbackItem): string | null {
 	return null;
 }
 
-function errorMessage(error: unknown): string {
-	return error instanceof Error ? error.message : "保存に失敗しました";
+function errorMessage(error: unknown, fallback = "保存に失敗しました"): string {
+	return error instanceof Error ? error.message : fallback;
 }
 
 export function Feedback() {
@@ -82,6 +82,13 @@ export function Feedback() {
 	const selected = list?.items.find((item) => item.id === selectedId) ?? null;
 	const refresh = () => {
 		void queryClient.invalidateQueries({ queryKey: ["feedback"] });
+	};
+	const handleDeleted = () => {
+		setSelectedId(null);
+		if (list && list.items.length === 1 && offset > 0) {
+			setOffset(Math.max(0, offset - LIMIT));
+		}
+		refresh();
 	};
 
 	return (
@@ -176,13 +183,24 @@ export function Feedback() {
 					item={selected}
 					onClose={() => setSelectedId(null)}
 					onChanged={refresh}
+					onDeleted={handleDeleted}
 				/>
 			)}
 		</>
 	);
 }
 
-function FeedbackDetail({ item, onClose, onChanged }: { item: FeedbackItem; onClose: () => void; onChanged: () => void }) {
+function FeedbackDetail({
+	item,
+	onClose,
+	onChanged,
+	onDeleted,
+}: {
+	item: FeedbackItem;
+	onClose: () => void;
+	onChanged: () => void;
+	onDeleted: () => void;
+}) {
 	const [title, setTitle] = useState(item.title_override?.title ?? item.reported_title ?? "");
 	const [artist, setArtist] = useState(item.title_override?.artist ?? item.reported_author ?? "");
 	const [startInput, setStartInput] = useState(formatSecondsInput(item.chorus_override?.start_time));
@@ -215,9 +233,17 @@ function FeedbackDetail({ item, onClose, onChanged }: { item: FeedbackItem; onCl
 		mutationFn: () => api.deleteChorusOverride(item.video_id ?? ""),
 		onSuccess: onChanged,
 	});
+	const deleteFeedbackMutation = useMutation({
+		mutationFn: () => api.deleteFeedback(item.id),
+		onSuccess: () => {
+			setFormError(null);
+			onDeleted();
+		},
+	});
 
 	const link = videoLink(item);
 	const hasVideo = Boolean(item.video_id);
+	const hasOverride = Boolean(item.title_override || item.chorus_override);
 
 	const saveTitle = () => {
 		setFormError(null);
@@ -255,6 +281,17 @@ function FeedbackDetail({ item, onClose, onChanged }: { item: FeedbackItem; onCl
 		chorusMutation.mutate({ start, end });
 	};
 
+	const deleteFeedback = () => {
+		setFormError(null);
+		if (hasOverride) {
+			return;
+		}
+		if (!window.confirm("このフィードバックを削除しますか？")) {
+			return;
+		}
+		deleteFeedbackMutation.mutate();
+	};
+
 	return (
 		<div className="modal modal-open" role="dialog" aria-modal="true" aria-label="フィードバック詳細">
 			<div className="modal-box max-w-3xl border border-base-300">
@@ -265,11 +302,33 @@ function FeedbackDetail({ item, onClose, onChanged }: { item: FeedbackItem; onCl
 							{formatDateTime(item.created_at)} ・ {item.id}
 						</p>
 					</div>
-					<button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
-						<X className="size-4" />
-						閉じる
-					</button>
+					<div className="flex flex-wrap items-center justify-end gap-2">
+						{hasOverride && <span className="text-xs text-base-content/45">上書きを解除すると削除できます</span>}
+						<button
+							type="button"
+							className="btn btn-ghost btn-sm text-error"
+							disabled={hasOverride || deleteFeedbackMutation.isPending}
+							title={hasOverride ? "先に上書きを解除してください" : undefined}
+							onClick={deleteFeedback}
+						>
+							{deleteFeedbackMutation.isPending ? (
+								<span className="loading loading-spinner loading-xs" />
+							) : (
+								<Trash2 className="size-4" />
+							)}
+							削除
+						</button>
+						<button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
+							<X className="size-4" />
+							閉じる
+						</button>
+					</div>
 				</div>
+				{deleteFeedbackMutation.error && (
+					<div role="alert" className="alert alert-error alert-soft mt-3 py-2 text-xs">
+						{errorMessage(deleteFeedbackMutation.error, "削除に失敗しました")}
+					</div>
+				)}
 
 				<div className="mt-4 space-y-4">
 					<div className="flex flex-wrap gap-2">

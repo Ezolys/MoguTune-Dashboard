@@ -74,7 +74,12 @@ async def _backend_request(
 				detail = body["detail"]
 		except ValueError:
 			detail = None
-		pass_through = {HTTPStatus.BAD_REQUEST, HTTPStatus.NOT_FOUND, HTTPStatus.UNPROCESSABLE_ENTITY}
+		pass_through = {
+			HTTPStatus.BAD_REQUEST,
+			HTTPStatus.NOT_FOUND,
+			HTTPStatus.CONFLICT,
+			HTTPStatus.UNPROCESSABLE_ENTITY,
+		}
 		status_code = response.status_code if response.status_code in pass_through else HTTPStatus.BAD_GATEWAY
 		raise HTTPException(status_code=status_code, detail=detail or "バックエンドでエラーが発生しました")
 
@@ -134,6 +139,12 @@ async def fix_feedback_chorus(
 		f"/feedback/{feedback_id}/chorus",
 		payload={"start_time": payload.start_time, "end_time": payload.end_time, "updated_by": user.display_name},
 	)
+
+
+@router.delete("/{feedback_id}")
+async def delete_feedback(feedback_id: str, http: HttpDep) -> dict[str, Any]:
+	"""フィードバックを削除する (上書きがある場合はバックエンドが 409 を返す)"""
+	return await _backend_request(http, "DELETE", f"/feedback/{feedback_id}")
 
 
 @overrides_router.delete("/titles/{video_id}")
