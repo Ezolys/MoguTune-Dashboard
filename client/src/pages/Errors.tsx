@@ -166,8 +166,8 @@ export function Errors() {
 			</div>
 
 			{selected !== null && (
-				<div className="modal modal-open" role="dialog" aria-modal="true" aria-label="エラー詳細">
-					<div className="modal-box max-w-3xl border border-base-300">
+				<div className="modal modal-open modal-middle" role="dialog" aria-modal="true" aria-label="エラー詳細">
+					<div className="modal-box max-h-[calc(100dvh-2rem)] max-w-3xl border border-base-300">
 						<div className="flex items-start justify-between gap-4">
 							<div className="min-w-0">
 								<h2 className="font-display font-bold text-lg tracking-wide">エラー詳細</h2>

@@ -418,8 +418,8 @@ export function Analysis() {
 			</Panel>
 
 			{selectedId !== null && (
-				<div className="modal modal-open">
-					<div className="modal-box max-w-3xl">
+				<div className="modal modal-open modal-middle">
+					<div className="modal-box max-h-[calc(100dvh-2rem)] max-w-3xl">
 						<button
 							type="button"
 							className="btn btn-circle btn-ghost btn-sm absolute top-3 right-3"
