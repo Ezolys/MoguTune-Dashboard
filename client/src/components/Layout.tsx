@@ -1,22 +1,41 @@
 import { useQuery } from "@tanstack/react-query";
 import { AudioLines, ChartColumn, LayoutDashboard, Menu, MessageSquare, Music2, Server, Terminal, TriangleAlert, Wrench } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { api } from "../api";
 import { Led } from "./ui";
 
-const NAV_ITEMS = [
-	{ to: "/", label: "概要", icon: LayoutDashboard },
-	{ to: "/commands", label: "コマンド", icon: Terminal },
-	{ to: "/quiz", label: "クイズ", icon: AudioLines },
-	{ to: "/quiz-stats", label: "クイズ統計", icon: ChartColumn },
-	{ to: "/analysis", label: "サビ解析", icon: Music2 },
-	{ to: "/errors", label: "エラー", icon: TriangleAlert },
-	{ to: "/feedback", label: "フィードバック", icon: MessageSquare },
-	{ to: "/guilds", label: "サーバー", icon: Server },
-	{ to: "/maintenance", label: "メンテナンス", icon: Wrench },
+const NAV_GROUPS = [
+	{
+		items: [{ to: "/", label: "概要", icon: LayoutDashboard }],
+	},
+	{
+		title: "クイズ・楽曲",
+		items: [
+			{ to: "/quiz", label: "クイズ", icon: AudioLines },
+			{ to: "/quiz-stats", label: "クイズ統計", icon: ChartColumn },
+			{ to: "/analysis", label: "サビ解析", icon: Music2 },
+		],
+	},
+	{
+		title: "利用状況",
+		items: [
+			{ to: "/commands", label: "コマンド", icon: Terminal },
+			{ to: "/feedback", label: "フィードバック", icon: MessageSquare },
+			{ to: "/guilds", label: "サーバー", icon: Server },
+		],
+	},
+	{
+		title: "システム",
+		items: [
+			{ to: "/errors", label: "エラー", icon: TriangleAlert },
+			{ to: "/maintenance", label: "メンテナンス", icon: Wrench },
+		],
+	},
 ];
+
+const NAV_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
 
 export function Layout() {
 	const [drawerOpen, setDrawerOpen] = useState(false);
@@ -71,18 +90,27 @@ export function Layout() {
 						</div>
 					</div>
 					<ul className="menu w-full flex-1 gap-0.5 px-2 py-2">
-						{NAV_ITEMS.map((item) => (
-							<li key={item.to}>
-								<NavLink
-									to={item.to}
-									end={item.to === "/"}
-									onClick={() => setDrawerOpen(false)}
-									className={({ isActive }) => `${isActive ? "nav-active" : ""} font-display font-bold tracking-wide`}
-								>
-									<item.icon className="size-4" />
-									{item.label}
-								</NavLink>
-							</li>
+						{NAV_GROUPS.map((group) => (
+							<Fragment key={group.title ?? "top"}>
+								{group.title && (
+									<li className="menu-title px-3 pt-3 pb-1 font-display text-[10px] font-bold tracking-[0.14em] text-base-content/40">
+										{group.title}
+									</li>
+								)}
+								{group.items.map((item) => (
+									<li key={item.to}>
+										<NavLink
+											to={item.to}
+											end={item.to === "/"}
+											onClick={() => setDrawerOpen(false)}
+											className={({ isActive }) => `${isActive ? "nav-active" : ""} font-display font-bold tracking-wide`}
+										>
+											<item.icon className="size-4" />
+											{item.label}
+										</NavLink>
+									</li>
+								))}
+							</Fragment>
 						))}
 					</ul>
 					<div className="border-t border-base-300 px-4 py-3">
