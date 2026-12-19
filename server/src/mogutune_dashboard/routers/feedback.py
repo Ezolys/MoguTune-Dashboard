@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Milkeyyy
 
-"""フィードバック閲覧・修正 API (YTMostReplayedAPI へのプロキシ)"""
+"""フィードバック閲覧・修正 API (MoguTune-API へのプロキシ)"""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ async def _backend_request(
 	params: dict[str, Any] | None = None,
 	payload: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-	"""YTMostReplayedAPI へ Secret 付きリクエストを送り data を返す"""
+	"""MoguTune-API へ Secret 付きリクエストを送り data を返す"""
 	settings = get_settings()
 	if not settings.backend_api_url or not settings.backend_api_secret:
 		raise HTTPException(
