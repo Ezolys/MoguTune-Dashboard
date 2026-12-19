@@ -12,6 +12,7 @@ const LIMIT = 50;
 const TYPE_LABEL: Record<FeedbackType, string> = {
 	title: "楽曲名",
 	chorus: "サビ位置",
+	other: "その他",
 };
 
 const STATUS_LABEL: Record<FeedbackStatus, string> = {
@@ -111,6 +112,7 @@ export function Feedback() {
 							<option value="">すべての種別</option>
 							<option value="title">楽曲名の誤り</option>
 							<option value="chorus">サビ位置の誤り</option>
+							<option value="other">その他</option>
 						</select>
 						<select
 							className="select select-sm"

@@ -233,7 +233,7 @@ export interface AnalysisQueueStatus {
 	items: AnalysisJob[];
 }
 
-export type FeedbackType = "title" | "chorus";
+export type FeedbackType = "title" | "chorus" | "other";
 export type FeedbackStatus = "open" | "resolved";
 
 export interface TitleOverride {
