@@ -4,6 +4,7 @@ import type {
 	AnalysisListResponse,
 	AnalysisQueueResponse,
 	AnalysisQueueStatus,
+	ArtistStatsResponse,
 	CommandLogsResponse,
 	CommandSummary,
 	ErrorDetail,
@@ -13,10 +14,15 @@ import type {
 	FeedbackStatus,
 	FeedbackType,
 	Guild,
+	GuildQuizStatsResponse,
 	MaintenanceState,
+	PlaylistStatsResponse,
 	QuizHistoryResponse,
 	QuizSummary,
 	StatusResponse,
+	TrackStatsResponse,
+	UserArtistStatsResponse,
+	UserStatsResponse,
 } from "./types";
 
 const BASE = "/api";
@@ -59,6 +65,23 @@ export const api = {
 	quizHistory: (params: { limit: number; offset: number; guild_id?: number }) =>
 		request<QuizHistoryResponse>(`/quiz/history${query({ ...params })}`),
 	quizSummary: (days: number, guildId?: number) => request<QuizSummary>(`/quiz/summary${query({ days, guild_id: guildId })}`),
+	quizGuilds: (days?: number, guildId?: number) =>
+		request<GuildQuizStatsResponse>(`/quiz/guilds${query({ days, guild_id: guildId })}`),
+	quizPlaylists: (params: { days?: number; guild_id?: number; limit: number; offset: number }) =>
+		request<PlaylistStatsResponse>(`/quiz/playlists${query({ ...params })}`),
+	quizArtists: (params: { days?: number; guild_id?: number; sort: "asked" | "accuracy"; limit: number; offset: number }) =>
+		request<ArtistStatsResponse>(`/quiz/artists${query({ ...params })}`),
+	quizTracks: (params: { days?: number; guild_id?: number; sort: "asked" | "accuracy"; limit: number; offset: number }) =>
+		request<TrackStatsResponse>(`/quiz/tracks${query({ ...params })}`),
+	quizUsers: (params: {
+		days?: number;
+		guild_id?: number;
+		sort: "correct" | "accuracy" | "participated";
+		limit: number;
+		offset: number;
+	}) => request<UserStatsResponse>(`/quiz/users${query({ ...params })}`),
+	quizUserArtists: (userId: number, params: { days?: number; guild_id?: number; limit?: number }) =>
+		request<UserArtistStatsResponse>(`/quiz/users/${userId}/artists${query({ ...params })}`),
 
 	errorSummary: (days: number) => request<ErrorSummary>(`/errors/summary${query({ days })}`),
 	errors: (params: { limit: number; offset: number; source?: string; q?: string }) =>

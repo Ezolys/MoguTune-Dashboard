@@ -15,6 +15,7 @@ import { Guilds } from "./pages/Guilds";
 import { Maintenance } from "./pages/Maintenance";
 import { Overview } from "./pages/Overview";
 import { Quiz } from "./pages/Quiz";
+import { QuizStats } from "./pages/QuizStats";
 import "./index.css";
 
 const queryClient = new QueryClient({
@@ -36,6 +37,7 @@ createRoot(document.getElementById("root")!).render(
 						<Route path="commands" element={<Commands />} />
 						<Route path="analysis" element={<Analysis />} />
 						<Route path="quiz" element={<Quiz />} />
+						<Route path="quiz-stats" element={<QuizStats />} />
 						<Route path="errors" element={<Errors />} />
 						<Route path="feedback" element={<Feedback />} />
 						<Route path="guilds" element={<Guilds />} />

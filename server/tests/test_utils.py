@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 
 from bson import ObjectId
 
-from mogutune_dashboard.utils import daily_rows, date_string_expr, days_ago, fill_daily, recent_days, to_jsonable
+from mogutune_dashboard.utils import accuracy_percent, daily_rows, date_string_expr, days_ago, fill_daily, recent_days, to_jsonable
 
 
 def test_to_jsonable() -> None:
@@ -41,6 +41,13 @@ def test_date_string_expr() -> None:
 	expr = date_string_expr("created_at", "UTC")
 	assert expr["$dateToString"]["date"] == "$created_at"
 	assert expr["$dateToString"]["format"] == "%Y-%m-%d"
+
+
+def test_accuracy_percent() -> None:
+	assert accuracy_percent(0, 0) is None
+	assert accuracy_percent(3, 4) == 75.0
+	assert accuracy_percent(2, 3) == 66.7
+	assert accuracy_percent(0, 5) == 0.0
 
 
 def test_daily_rows_and_fill() -> None:

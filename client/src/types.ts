@@ -278,3 +278,96 @@ export interface FeedbackResponse {
 	items: FeedbackItem[];
 	total: number;
 }
+
+export interface GuildQuizStat {
+	guild_id: number;
+	guild_name: string | null;
+	quizzes: number;
+	completed: number;
+	questions: number;
+	participants: number;
+	last_ended_at: string | null;
+}
+
+export interface GuildQuizStatsResponse {
+	items: GuildQuizStat[];
+	total: number;
+}
+
+export interface PlaylistStat {
+	key: string;
+	name: string;
+	kind: string;
+	source: string | null;
+	track_total: number;
+	quizzes: number;
+	completed: number;
+	questions: number;
+	participants: number;
+	last_used_at: string | null;
+}
+
+export interface PlaylistStatsResponse {
+	items: PlaylistStat[];
+	total: number;
+}
+
+export interface QuestionStatBase {
+	asked: number;
+	resolved: number;
+	correct: number;
+	wrong: number;
+	skipped: number;
+	timed_out: number;
+	playback_error: number;
+	unfinished: number;
+	accuracy: number | null;
+}
+
+export interface ArtistStat extends QuestionStatBase {
+	author: string;
+}
+
+export interface ArtistStatsResponse {
+	items: ArtistStat[];
+	total: number;
+}
+
+export interface TrackStat extends QuestionStatBase {
+	key: string;
+	title: string;
+	author: string;
+	source: string | null;
+	uri: string | null;
+	isrc: string | null;
+}
+
+export interface TrackStatsResponse {
+	items: TrackStat[];
+	total: number;
+}
+
+export interface UserStat {
+	user_id: number;
+	participated: number;
+	correct: number;
+	wrong: number;
+	accuracy: number | null;
+}
+
+export interface UserStatsResponse {
+	items: UserStat[];
+	total: number;
+}
+
+export interface UserArtistStat {
+	author: string;
+	correct: number;
+	wrong: number;
+	participated: number;
+}
+
+export interface UserArtistStatsResponse {
+	user_id: number;
+	items: UserArtistStat[];
+}

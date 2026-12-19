@@ -9,7 +9,7 @@ import datetime
 import pytest
 
 from mogutune_dashboard.config import Settings
-from mogutune_dashboard.routers import commands, errors, quiz
+from mogutune_dashboard.routers import commands, errors, quiz, quiz_stats
 
 
 class FakeCursor:
@@ -100,6 +100,153 @@ async def test_quiz_summary_aggregates() -> None:
 	assert result["completed"] == 4
 	assert result["participants"] == 12
 	assert len(result["by_day"]) == 30
+
+
+async def test_quiz_guilds_aggregates() -> None:
+	rows = [
+		{
+			"_id": 1,
+			"guild_name": "Guild A",
+			"quizzes": 5,
+			"completed": 4,
+			"questions": 30,
+			"participants": 12,
+			"last_ended_at": datetime.datetime(2026, 1, 2, tzinfo=datetime.UTC),
+		}
+	]
+	collection = FakeCollection(rows)
+	result = await quiz_stats.quiz_guilds(db=FakeDb({"quiz_history": collection}), days=30, guild_id=None)
+
+	assert result["total"] == 1
+	assert result["items"][0]["guild_id"] == 1
+	assert result["items"][0]["last_ended_at"] == "2026-01-02T00:00:00+00:00"
+	assert collection.pipelines[0][0]["$match"]["ended_at"]["$gte"] is not None
+
+
+async def test_quiz_playlists_aggregates() -> None:
+	facet = {
+		"items": [
+			{
+				"_id": "spotify:playlist:ABC",
+				"name": "Best",
+				"kind": "playlist",
+				"source": "spotify",
+				"track_total": 20,
+				"quizzes": 3,
+				"completed": 2,
+				"questions": 25,
+				"participants": 9,
+				"last_used_at": datetime.datetime(2026, 1, 3, tzinfo=datetime.UTC),
+			}
+		],
+		"total": [{"count": 1}],
+	}
+	collection = FakeCollection([facet])
+	result = await quiz_stats.quiz_playlists(db=FakeDb({"quiz_history": collection}), days=None, guild_id=1, limit=20, offset=0)
+
+	assert result["total"] == 1
+	assert result["items"][0]["key"] == "spotify:playlist:ABC"
+	assert result["items"][0]["name"] == "Best"
+	assert result["items"][0]["questions"] == 25
+	assert result["items"][0]["last_used_at"] == "2026-01-03T00:00:00+00:00"
+	pipeline = collection.pipelines[0]
+	assert "ended_at" not in pipeline[0]["$match"]
+	assert pipeline[0]["$match"]["guild_id"] == 1
+	assert pipeline[0]["$match"]["playlist.key"]["$exists"] is True
+	assert pipeline[-1]["$facet"]["items"] == [{"$skip": 0}, {"$limit": 20}]
+
+
+async def test_quiz_artists_aggregates() -> None:
+	facet = {
+		"items": [
+			{
+				"_id": "Artist A",
+				"asked": 10,
+				"resolved": 8,
+				"correct": 6,
+				"wrong": 3,
+				"skipped": 1,
+				"timed_out": 1,
+				"playback_error": 1,
+				"unfinished": 1,
+			}
+		],
+		"total": [{"count": 1}],
+	}
+	collection = FakeCollection([facet])
+	result = await quiz_stats.quiz_artists(
+		db=FakeDb({"quiz_questions": collection}), days=30, guild_id=None, sort="accuracy", limit=50, offset=0
+	)
+
+	assert result["total"] == 1
+	assert result["items"][0]["author"] == "Artist A"
+	assert result["items"][0]["accuracy"] == 75.0
+	assert result["items"][0]["resolved"] == 8
+	assert any("accuracy_ratio" in stage.get("$addFields", {}) for stage in collection.pipelines[0])
+
+
+async def test_quiz_tracks_aggregates() -> None:
+	facet = {
+		"items": [
+			{
+				"_id": "isrc:JP123",
+				"title": "Song",
+				"author": "Artist",
+				"source": "spotify",
+				"uri": "spotify:track:x",
+				"isrc": "JP123",
+				"asked": 2,
+				"resolved": 0,
+				"correct": 0,
+				"wrong": 0,
+				"skipped": 0,
+				"timed_out": 0,
+				"playback_error": 1,
+				"unfinished": 1,
+			}
+		],
+		"total": [{"count": 1}],
+	}
+	result = await quiz_stats.quiz_tracks(
+		db=FakeDb({"quiz_questions": FakeCollection([facet])}), days=None, guild_id=None, sort="asked", limit=50, offset=0
+	)
+
+	assert result["items"][0]["key"] == "isrc:JP123"
+	assert result["items"][0]["title"] == "Song"
+	assert result["items"][0]["accuracy"] is None
+
+
+async def test_quiz_users_aggregates() -> None:
+	facet = {
+		"items": [{"_id": 10, "participated": 10, "correct": 7, "wrong": 2}],
+		"total": [{"count": 1}],
+	}
+	collection = FakeCollection([facet])
+	result = await quiz_stats.quiz_users(
+		db=FakeDb({"quiz_questions": collection}), days=30, guild_id=None, sort="accuracy", limit=50, offset=0
+	)
+
+	assert result["total"] == 1
+	assert result["items"][0] == {"user_id": 10, "participated": 10, "correct": 7, "wrong": 2, "accuracy": 70.0}
+	assert any("accuracy_ratio" in stage.get("$addFields", {}) for stage in collection.pipelines[0])
+
+
+async def test_quiz_user_artists_aggregates() -> None:
+	rows = [{"_id": "Artist", "correct": 4, "wrong": 1, "participated": 6}]
+	collection = FakeCollection(rows)
+	result = await quiz_stats.quiz_user_artists(user_id=10, db=FakeDb({"quiz_questions": collection}), days=None, guild_id=2, limit=5)
+
+	assert result == {
+		"user_id": 10,
+		"items": [{"author": "Artist", "correct": 4, "wrong": 1, "participated": 6}],
+	}
+	pipeline = collection.pipelines[0]
+	assert pipeline[0]["$match"]["guild_id"] == 2
+	assert pipeline[0]["$match"]["$or"] == [
+		{"correct_user_id": 10},
+		{"wrong_attempts.user_id": 10},
+		{"participant_ids": 10},
+	]
 
 
 async def test_error_summary_aggregates() -> None:

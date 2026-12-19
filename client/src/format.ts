@@ -19,6 +19,13 @@ export function formatNumber(value: number | null | undefined): string {
 	return value.toLocaleString("ja-JP");
 }
 
+export function formatPercent(value: number | null | undefined): string {
+	if (value === null || value === undefined) {
+		return "-";
+	}
+	return `${value.toFixed(1)}%`;
+}
+
 export function formatUptime(startedAt: string | null | undefined): string {
 	if (!startedAt) {
 		return "-";

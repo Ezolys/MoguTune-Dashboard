@@ -58,3 +58,10 @@ def fill_daily(rows: Iterable[Mapping[str, Any]], days: Sequence[str], keys: Seq
 		row = by_day.get(day)
 		filled.append({"date": day, **{key: int(row.get(key, 0)) if row else 0 for key in keys}})
 	return filled
+
+
+def accuracy_percent(correct: int, total: int) -> float | None:
+	"""正答率 (%) を小数1桁で返す (対象が0件なら None)"""
+	if total <= 0:
+		return None
+	return round(correct / total * 100, 1)

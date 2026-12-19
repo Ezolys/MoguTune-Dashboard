@@ -1,6 +1,6 @@
 # MoguTune Dashboard
 
-[MoguTune](https://github.com/Ezolys/MoguTune) の管理ダッシュボード。Bot とは独立したコンテナで動作し、Bot が MongoDB に書き込むテレメトリ (`command_logs` / `internal_errors` / `bot_status` / `guilds` / `quiz_history`) を表示します。書き込みはメンテナンスモードの `bot_state` (`_id = "maintenance"`) と、`BACKEND_API_URL` 経由で Backend API (MoguTune-API) に送るフィードバック修正 (楽曲名・サビ位置の手動上書き) のみです。
+[MoguTune](https://github.com/Ezolys/MoguTune) の管理ダッシュボード。Bot とは独立したコンテナで動作し、Bot が MongoDB に書き込むテレメトリ (`command_logs` / `internal_errors` / `bot_status` / `guilds` / `quiz_history` / `quiz_questions`) を表示します。書き込みはメンテナンスモードの `bot_state` (`_id = "maintenance"`) と、`BACKEND_API_URL` 経由で Backend API (MoguTune-API) に送るフィードバック修正 (楽曲名・サビ位置の手動上書き) のみです。
 
 ## 構成
 

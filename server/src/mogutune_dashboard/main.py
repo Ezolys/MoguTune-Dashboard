@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from mogutune_dashboard.access import AUTH_HEADER, AccessDeniedError, AccessUser, AccessVerifier, CurrentUser
 from mogutune_dashboard.config import get_settings
 from mogutune_dashboard.db import create_client
-from mogutune_dashboard.routers import analysis, commands, errors, feedback, guilds, maintenance, quiz, status
+from mogutune_dashboard.routers import analysis, commands, errors, feedback, guilds, maintenance, quiz, quiz_stats, status
 
 if TYPE_CHECKING:
 	from collections.abc import AsyncIterator
@@ -136,6 +136,7 @@ app.include_router(status.router)
 app.include_router(guilds.router)
 app.include_router(commands.router)
 app.include_router(quiz.router)
+app.include_router(quiz_stats.router)
 app.include_router(errors.router)
 app.include_router(feedback.router)
 app.include_router(feedback.overrides_router)
