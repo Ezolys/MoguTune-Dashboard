@@ -4,7 +4,9 @@
 
 from __future__ import annotations
 
+import datetime
 import logging
+import tomllib
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -31,6 +33,13 @@ logger = logging.getLogger(__name__)
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 DEV_USER_EMAIL = "dev@localhost"
 HEALTH_PATH = "/healthz"
+DASHBOARD_STATE_ID = "dashboard"
+
+
+def _load_version() -> str:
+	"""pyproject.toml からダッシュボードのバージョンを読み込む"""
+	with Path("./pyproject.toml").open("rb") as f:
+		return tomllib.load(f)["project"]["version"]
 
 
 @asynccontextmanager
@@ -42,6 +51,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 	app.state.db = client[settings.db_name]
 	app.state.http = httpx.AsyncClient()
 	app.state.verifier = AccessVerifier(settings, app.state.http)
+	# /about 用に起動時点のバージョンを bot_state へ保存する (失敗しても起動は継続)
+	try:
+		now = datetime.datetime.now(tz=datetime.UTC)
+		await app.state.db["bot_state"].update_one(
+			{"_id": DASHBOARD_STATE_ID},
+			{"$set": {"version": _load_version(), "updated_at": now}},
+			upsert=True,
+		)
+	except Exception:
+		logger.exception("ダッシュボードのバージョン保存に失敗")
 	logger.info(
 		"ダッシュボード起動: DB=%s / 認証=%s",
 		settings.db_name,
