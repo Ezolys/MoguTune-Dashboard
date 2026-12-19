@@ -1,24 +1,22 @@
-/** Recharts を DaisyUI テーマへ合わせるための共通スタイル */
+/** Recharts をテーマのトークンへ合わせるための共通スタイル */
 
 export const CHART = {
-	grid: "#262a35",
-	axis: "#9ba3b4",
+	grid: "rgba(238, 240, 245, 0.08)",
+	axis: "#7a8296",
 	primary: "#5b9bd5",
-	accent: "#ffc94d",
-	error: "#dd2e44",
-	success: "#8cb05b",
+	error: "#e5484d",
 } as const;
 
-export const AXIS_TICK = { fill: CHART.axis, fontSize: 11, fontFamily: "IBM Plex Mono, monospace" };
+export const AXIS_TICK = { fill: CHART.axis, fontSize: 12, fontFamily: "IBM Plex Mono, monospace" };
 
 export const TOOLTIP_PROPS = {
 	contentStyle: {
-		backgroundColor: "#1a1d25",
-		border: "1px solid #262a35",
+		backgroundColor: "#11141c",
+		border: "1px solid rgba(238, 240, 245, 0.1)",
 		borderRadius: 8,
 		fontSize: 12,
 		fontFamily: "IBM Plex Mono, monospace",
 	},
 	labelStyle: { color: CHART.axis },
-	itemStyle: { color: "#e9ebf2" },
+	itemStyle: { color: "#eef0f5" },
 } as const;

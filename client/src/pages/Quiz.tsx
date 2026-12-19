@@ -26,9 +26,9 @@ export function Quiz() {
 			<PageHeader title="クイズ" description="実行中のセッションと実施履歴" />
 
 			<Panel
-				title="LIVE CHANNELS"
+				title="実行中のクイズ"
 				bodyClassName="p-3 sm:p-4"
-				action={<span className="font-mono text-[10px] tracking-[0.2em] text-base-content/40">{sessions.length} ACTIVE</span>}
+				action={<span className="font-mono text-xs tabular-nums text-fg-3">{sessions.length} 件</span>}
 			>
 				{activeQuery.isLoading ? (
 					<Loading />
@@ -45,24 +45,28 @@ export function Quiz() {
 				)}
 			</Panel>
 
-			{summaryQuery.error && <ErrorNotice error={summaryQuery.error} />}
+			{summaryQuery.error && (
+				<div className="mt-4">
+					<ErrorNotice error={summaryQuery.error} />
+				</div>
+			)}
 
 			{summary && (
 				<div className="mt-4 space-y-4">
 					<div className="grid grid-cols-3 gap-3">
-						<StatCard label="Quizzes / 30d" value={formatNumber(summary.total)} />
-						<StatCard label="Completed" value={formatNumber(summary.completed)} tone="green" />
-						<StatCard label="Participants" value={formatNumber(summary.participants)} />
+						<StatCard label="クイズ（30日）" value={formatNumber(summary.total)} />
+						<StatCard label="完走" value={formatNumber(summary.completed)} />
+						<StatCard label="参加者" value={formatNumber(summary.participants)} />
 					</div>
-					<Panel title="日別の実施回数 (30日)">
-						<div className="h-56">
+					<Panel title="日別の実施回数（30日）">
+						<div className="h-64">
 							<ResponsiveContainer width="100%" height="100%">
 								<BarChart data={summary.by_day}>
-									<CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
+									<CartesianGrid vertical={false} stroke={CHART.grid} />
 									<XAxis dataKey="date" tick={AXIS_TICK} minTickGap={28} tickFormatter={(value: string) => value.slice(5)} />
 									<YAxis tick={AXIS_TICK} allowDecimals={false} width={32} />
-									<Tooltip {...TOOLTIP_PROPS} />
-									<Bar dataKey="count" name="クイズ" fill={CHART.primary} radius={[4, 4, 0, 0]} />
+									<Tooltip {...TOOLTIP_PROPS} cursor={{ fill: "rgba(238, 240, 245, 0.04)" }} />
+									<Bar dataKey="count" name="クイズ" fill={CHART.primary} radius={[3, 3, 0, 0]} maxBarSize={20} />
 								</BarChart>
 							</ResponsiveContainer>
 						</div>
@@ -95,10 +99,10 @@ export function Quiz() {
 									<tbody>
 										{history.items.map((item, index) => (
 											<tr key={`${item.ended_at}-${index}`}>
-												<td className={`${MONO_CELL} whitespace-nowrap text-base-content/50`}>{formatDateTime(item.ended_at)}</td>
+												<td className={`${MONO_CELL} whitespace-nowrap text-fg-3`}>{formatDateTime(item.ended_at)}</td>
 												<td>{item.guild_name ?? item.guild_id}</td>
-												<td className="text-base-content/60">{item.voice_channel_name ?? "-"}</td>
-												<td className="max-w-xs truncate font-mono text-[11px] text-base-content/40" title={item.query}>
+												<td className="text-fg-2">{item.voice_channel_name ?? "-"}</td>
+												<td className="max-w-xs truncate font-mono text-xs text-fg-3" title={item.query}>
 													{truncate(item.query, 50)}
 												</td>
 												<td className={MONO_CELL}>

@@ -1,38 +1,65 @@
-import { ChevronLeft, ChevronRight, TriangleAlert } from "lucide-react";
-import type { ReactNode } from "react";
+import { ChevronLeft, ChevronRight, TriangleAlert, X } from "lucide-react";
+import { type ReactNode, useEffect } from "react";
 
 export type Tone = "slate" | "blue" | "green" | "amber" | "red";
 
-const BADGE_TONE: Record<Tone, string> = {
-	slate: "badge-ghost",
-	blue: "badge-soft badge-info",
-	green: "badge-soft badge-success",
-	amber: "badge-soft badge-warning",
-	red: "badge-soft badge-error",
+const TAG_TONE: Record<Tone, string> = {
+	slate: "text-fg-2",
+	blue: "text-primary",
+	green: "text-success",
+	amber: "text-warning",
+	red: "text-error",
 };
 
 const LED_TONE: Record<Tone, string> = {
-	slate: "bg-base-content/25",
-	blue: "bg-info",
+	slate: "bg-fg-3",
+	blue: "bg-primary",
 	green: "bg-success",
-	amber: "bg-accent",
+	amber: "bg-warning",
 	red: "bg-error",
 };
 
 const STAT_TONE: Record<Tone, string> = {
-	slate: "text-base-content",
+	slate: "text-fg",
 	blue: "text-primary",
 	green: "text-success",
-	amber: "text-accent",
+	amber: "text-warning",
 	red: "text-error",
 };
 
+/** 分類用の静かなタグ (状態や件数には使わない) */
 export function Badge({ tone = "slate", children, className = "" }: { tone?: Tone; children: ReactNode; className?: string }) {
-	return <span className={`badge badge-sm whitespace-nowrap ${BADGE_TONE[tone]} ${className}`}>{children}</span>;
+	return (
+		<span
+			className={`inline-flex items-center whitespace-nowrap rounded-md border border-line bg-base-300/50 px-1.5 py-0.5 text-xs leading-none ${TAG_TONE[tone]} ${className}`}
+		>
+			{children}
+		</span>
+	);
 }
 
 export function Led({ tone = "slate", blink = false }: { tone?: Tone; blink?: boolean }) {
 	return <span aria-hidden className={`inline-block size-2 shrink-0 rounded-full ${LED_TONE[tone]} ${blink ? "led-blink" : ""}`} />;
+}
+
+/** LED + 短い文字の状態表示 */
+export function Status({
+	tone = "slate",
+	blink = false,
+	children,
+	className = "",
+}: {
+	tone?: Tone;
+	blink?: boolean;
+	children: ReactNode;
+	className?: string;
+}) {
+	return (
+		<span className={`inline-flex items-center gap-2 whitespace-nowrap ${className}`}>
+			<Led tone={tone} blink={blink} />
+			{children}
+		</span>
+	);
 }
 
 /** 再生中を示すイコライザーバー */
@@ -40,13 +67,13 @@ export function EqualizerBars({ className = "" }: { className?: string }) {
 	return (
 		<span aria-hidden className={`flex h-2.5 w-[18px] shrink-0 items-end gap-[2px] ${className}`}>
 			{[0, 1, 2, 3].map((index) => (
-				<span key={index} className="eq-bar h-full w-[3px] bg-accent" style={{ animationDelay: `${index * 0.18}s` }} />
+				<span key={index} className="eq-bar h-full w-[3px] bg-primary" style={{ animationDelay: `${index * 0.18}s` }} />
 			))}
 		</span>
 	);
 }
 
-/** 問題数ぶんのセグメント LED メーター (現在の問題位置を点滅させる) */
+/** 問題数ぶんのセグメント LED メーター (現在の問題位置だけをアクセントで点滅させる) */
 export function SegmentMeter({ total, current, className = "" }: { total: number; current: number; className?: string }) {
 	const count = Math.max(0, Math.min(total, 50));
 	if (count === 0) {
@@ -56,11 +83,11 @@ export function SegmentMeter({ total, current, className = "" }: { total: number
 		<div
 			role="img"
 			aria-label={`問題 ${current} / ${total}`}
-			className={`flex items-center gap-[2px] overflow-hidden ${className}`}
+			className={`flex items-center gap-[3px] overflow-hidden ${className}`}
 		>
 			{Array.from({ length: count }, (_, index) => {
 				const position = index + 1;
-				const style = position < current ? "bg-primary" : position === current ? "led-blink bg-accent" : "bg-base-300";
+				const style = position < current ? "bg-fg-3/70" : position === current ? "led-blink bg-primary" : "bg-base-300";
 				return <span key={position} className={`h-1.5 min-w-0 flex-1 rounded-[2px] ${style}`} />;
 			})}
 		</div>
@@ -81,34 +108,34 @@ export function Panel({
 	bodyClassName?: string;
 }) {
 	return (
-		<section className={`overflow-hidden rounded-box border border-base-300 bg-base-200 ${className}`}>
+		<section className={`overflow-hidden rounded-xl border border-line bg-base-200 ${className}`}>
 			{(title || action) && (
-				<header className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-base-300 px-4 py-2">
-					{title && <h2 className="font-display font-bold text-sm tracking-wide text-base-content/70">{title}</h2>}
+				<header className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-3">
+					{title && <h2 className="text-sm font-bold text-fg">{title}</h2>}
 					{action}
 				</header>
 			)}
-			<div className={`p-4 ${bodyClassName}`}>{children}</div>
+			<div className={`p-5 ${bodyClassName}`}>{children}</div>
 		</section>
 	);
 }
 
 export function StatCard({ label, value, sub, tone = "slate" }: { label: string; value: ReactNode; sub?: ReactNode; tone?: Tone }) {
 	return (
-		<div className="rounded-box border border-base-300 bg-base-200 px-4 py-3">
-			<p className="font-mono text-[10px] tracking-[0.2em] text-base-content/45 uppercase">{label}</p>
-			<p className={`mt-2 font-display font-bold text-3xl leading-none tracking-wide ${STAT_TONE[tone]}`}>{value}</p>
-			{sub !== undefined && <p className="mt-2 text-xs text-base-content/50">{sub}</p>}
+		<div className="rounded-xl border border-line bg-base-200 px-5 py-4">
+			<p className="text-xs text-fg-3">{label}</p>
+			<p className={`mt-2 text-3xl leading-none font-bold tabular-nums ${STAT_TONE[tone]}`}>{value}</p>
+			{sub !== undefined && <p className="mt-2 text-xs text-fg-2">{sub}</p>}
 		</div>
 	);
 }
 
 export function PageHeader({ title, description, action }: { title: string; description?: ReactNode; action?: ReactNode }) {
 	return (
-		<div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+		<div className="mb-6 flex flex-wrap items-end justify-between gap-4">
 			<div className="min-w-0">
-				<h1 className="font-display font-bold text-2xl tracking-wide text-base-content">{title}</h1>
-				{description !== undefined && <p className="mt-1 text-sm text-base-content/50">{description}</p>}
+				<h1 className="text-3xl leading-tight font-bold text-fg">{title}</h1>
+				{description !== undefined && <p className="mt-1.5 text-sm text-fg-2">{description}</p>}
 			</div>
 			{action}
 		</div>
@@ -117,9 +144,9 @@ export function PageHeader({ title, description, action }: { title: string; desc
 
 export function Loading() {
 	return (
-		<div className="space-y-3" aria-busy="true" aria-live="polite">
-			<div className="skeleton h-24 w-full rounded-box" />
-			<div className="skeleton h-64 w-full rounded-box" />
+		<div className="space-y-4" aria-busy="true" aria-live="polite">
+			<div className="skeleton h-24 w-full rounded-xl bg-base-300" />
+			<div className="skeleton h-64 w-full rounded-xl bg-base-300" />
 		</div>
 	);
 }
@@ -127,18 +154,18 @@ export function Loading() {
 export function ErrorNotice({ error }: { error: unknown }) {
 	const message = error instanceof Error ? error.message : String(error);
 	return (
-		<div role="alert" className="alert alert-error alert-soft mb-4">
+		<div role="alert" className="alert alert-error alert-soft mb-4 text-sm">
 			<TriangleAlert className="size-4" />
-			<span className="text-sm">読み込みに失敗しました: {message}</span>
+			<span>読み込みに失敗しました: {message}</span>
 		</div>
 	);
 }
 
 export function EmptyState({ title = "データがありません", hint }: { title?: string; hint?: string }) {
 	return (
-		<div className="flex flex-col items-center gap-1 py-10 text-center">
-			<p className="font-display font-bold text-sm text-base-content/60">{title}</p>
-			{hint && <p className="text-xs text-base-content/40">{hint}</p>}
+		<div className="flex flex-col items-center gap-1.5 py-12 text-center">
+			<p className="text-sm font-bold text-fg-2">{title}</p>
+			{hint && <p className="text-xs text-fg-3">{hint}</p>}
 		</div>
 	);
 }
@@ -160,12 +187,12 @@ export function Pagination({
 	const page = Math.floor(offset / limit) + 1;
 	const pages = Math.ceil(total / limit);
 	return (
-		<div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-base-content/50">
-			<span className="font-mono">
+		<div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-fg-3">
+			<span className="font-mono tabular-nums">
 				{offset + 1}–{Math.min(offset + limit, total)} / {total.toLocaleString("ja-JP")} 件
 			</span>
 			<div className="flex items-center gap-3">
-				<span className="font-mono">
+				<span className="font-mono tabular-nums">
 					{page} / {pages}
 				</span>
 				<div className="join">
@@ -193,5 +220,54 @@ export function Pagination({
 	);
 }
 
-export const TABLE_CLASS = "table table-zebra table-sm w-full";
-export const MONO_CELL = "font-mono text-xs";
+export function Modal({
+	label,
+	title,
+	meta,
+	actions,
+	onClose,
+	children,
+}: {
+	label: string;
+	title?: ReactNode;
+	meta?: ReactNode;
+	actions?: ReactNode;
+	onClose: () => void;
+	children: ReactNode;
+}) {
+	useEffect(() => {
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.key === "Escape") {
+				onClose();
+			}
+		};
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, [onClose]);
+
+	return (
+		<div className="modal modal-open modal-middle" role="dialog" aria-modal="true" aria-label={label}>
+			<div className="modal-box max-h-[calc(100dvh-2rem)] max-w-3xl rounded-xl border border-line bg-base-200 p-6">
+				<div className="flex items-start justify-between gap-4">
+					<div className="min-w-0">
+						{title && <h2 className="text-lg font-bold text-fg">{title}</h2>}
+						{meta && <p className="mt-1 font-mono text-xs text-fg-3">{meta}</p>}
+					</div>
+					<div className="flex shrink-0 items-center gap-2">
+						{actions}
+						<button type="button" className="btn btn-ghost btn-sm btn-square" onClick={onClose} aria-label="閉じる">
+							<X className="size-4" />
+						</button>
+					</div>
+				</div>
+				{children}
+			</div>
+			<button type="button" className="modal-backdrop" onClick={onClose} aria-label="閉じる">
+				close
+			</button>
+		</div>
+	);
+}
+
+export const TABLE_CLASS = "table table-sm w-full";
+export const MONO_CELL = "font-mono text-xs tabular-nums";

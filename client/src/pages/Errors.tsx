@@ -1,11 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { X } from "lucide-react";
 import { useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { api } from "../api";
 import { AXIS_TICK, CHART, TOOLTIP_PROPS } from "../components/chart";
-import { Badge, EmptyState, ErrorNotice, Loading, MONO_CELL, PageHeader, Pagination, Panel, StatCard, TABLE_CLASS } from "../components/ui";
+import { Badge, EmptyState, ErrorNotice, Loading, MONO_CELL, Modal, PageHeader, Pagination, Panel, StatCard, TABLE_CLASS } from "../components/ui";
 import { formatDateTime, formatNumber, formatRelative, truncate } from "../format";
 
 const LIMIT = 50;
@@ -28,44 +27,47 @@ export function Errors() {
 
 	const summary = summaryQuery.data;
 	const list = listQuery.data;
+	const detail = detailQuery.data;
 
 	return (
 		<>
-			<PageHeader title="エラー" description="内部エラーの発生状況 (直近30日)" />
+			<PageHeader title="エラー" description="内部エラーの発生状況（直近30日）" />
 
 			{summaryQuery.error && <ErrorNotice error={summaryQuery.error} />}
 
 			{summary && (
 				<div className="space-y-4">
 					<div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-						<StatCard label="Errors / 30d" value={formatNumber(summary.total)} tone={summary.total > 0 ? "red" : "slate"} />
-						<StatCard label="Last 24h" value={formatNumber(summary.last_24h)} tone={summary.last_24h > 0 ? "red" : "green"} />
-						<StatCard label="Signatures" value={formatNumber(summary.signatures.length)} />
-						<StatCard label="Sources" value={formatNumber(summary.by_source.length)} />
+						<StatCard label="エラー（30日）" value={formatNumber(summary.total)} tone={summary.total > 0 ? "red" : "slate"} />
+						<StatCard label="直近24時間" value={formatNumber(summary.last_24h)} tone={summary.last_24h > 0 ? "red" : "slate"} />
+						<StatCard label="シグネチャ" value={formatNumber(summary.signatures.length)} />
+						<StatCard label="発生元" value={formatNumber(summary.by_source.length)} />
 					</div>
 
 					<Panel title="日別の発生数">
-						<div className="h-56">
+						<div className="h-64">
 							<ResponsiveContainer width="100%" height="100%">
 								<AreaChart data={summary.by_day}>
-									<defs>
-										<linearGradient id="errorCount" x1="0" y1="0" x2="0" y2="1">
-											<stop offset="5%" stopColor={CHART.error} stopOpacity={0.45} />
-											<stop offset="95%" stopColor={CHART.error} stopOpacity={0} />
-										</linearGradient>
-									</defs>
-									<CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
+									<CartesianGrid vertical={false} stroke={CHART.grid} />
 									<XAxis dataKey="date" tick={AXIS_TICK} minTickGap={28} tickFormatter={(value: string) => value.slice(5)} />
 									<YAxis tick={AXIS_TICK} allowDecimals={false} width={32} />
 									<Tooltip {...TOOLTIP_PROPS} />
-									<Area type="monotone" dataKey="count" name="発生数" stroke={CHART.error} fill="url(#errorCount)" />
+									<Area
+										type="monotone"
+										dataKey="count"
+										name="発生数"
+										stroke={CHART.error}
+										strokeWidth={2}
+										fill={CHART.error}
+										fillOpacity={0.12}
+									/>
 								</AreaChart>
 							</ResponsiveContainer>
 						</div>
 					</Panel>
 
 					<div className="grid gap-4 lg:grid-cols-2">
-						<Panel title="種類別 (トレースバックのシグネチャ)">
+						<Panel title="種類別（トレースバックのシグネチャ）">
 							{summary.signatures.length === 0 ? (
 								<EmptyState title="エラーは記録されていません" hint="問題が起きると、ここにトレースバックとともに残ります" />
 							) : (
@@ -74,15 +76,15 @@ export function Errors() {
 										<li key={signature._id}>
 											<button
 												type="button"
-												className="w-full rounded-box border border-base-300 bg-base-100/40 px-3 py-2 text-left transition-colors hover:border-error/40 hover:bg-base-100"
+												className="w-full rounded-lg border border-line bg-base-100/60 px-4 py-2.5 text-left transition-colors hover:bg-base-100"
 												onClick={() => setSelected(signature.error_code)}
 											>
 												<div className="flex items-center justify-between gap-2">
-													<span className="truncate font-mono text-xs text-base-content/70">{signature.source || "(unknown)"}</span>
-													<Badge tone="red">{signature.count} 回</Badge>
+													<span className="truncate font-mono text-xs text-fg-2">{signature.source || "（不明）"}</span>
+													<span className="shrink-0 font-mono text-xs tabular-nums text-fg-2">{signature.count} 回</span>
 												</div>
-												<p className="mt-1 truncate text-xs text-base-content/45">{truncate(signature.description || "-", 90)}</p>
-												<p className="mt-1 font-mono text-[10px] text-base-content/35">最終発生: {formatRelative(signature.last_seen)}</p>
+												<p className="mt-1 truncate text-xs text-fg-2">{truncate(signature.description || "-", 90)}</p>
+												<p className="mt-1 font-mono text-xs text-fg-3">最終発生: {formatRelative(signature.last_seen)}</p>
 											</button>
 										</li>
 									))}
@@ -96,9 +98,12 @@ export function Errors() {
 							) : (
 								<ul className="space-y-2">
 									{summary.by_source.map((row) => (
-										<li key={row.source} className="flex items-center justify-between gap-2 rounded-box border border-base-300 bg-base-100/40 px-3 py-2 text-sm">
-											<span className="truncate font-mono text-xs text-base-content/70">{row.source}</span>
-											<span className="font-display font-bold text-base-content/60">{formatNumber(row.count)}</span>
+										<li
+											key={row.source}
+											className="flex items-center justify-between gap-2 rounded-lg border border-line bg-base-100/60 px-4 py-2.5"
+										>
+											<span className="truncate font-mono text-xs text-fg-2">{row.source}</span>
+											<span className="font-mono text-xs tabular-nums text-fg">{formatNumber(row.count)}</span>
 										</li>
 									))}
 								</ul>
@@ -114,6 +119,7 @@ export function Errors() {
 					action={
 						<select
 							className="select select-sm"
+							aria-label="発生元で絞り込み"
 							value={source}
 							onChange={(event) => {
 								setSource(event.target.value);
@@ -149,11 +155,22 @@ export function Errors() {
 									</thead>
 									<tbody>
 										{list.items.map((item) => (
-											<tr key={item.error_code} className="cursor-pointer" onClick={() => setSelected(item.error_code)}>
-												<td className={`${MONO_CELL} whitespace-nowrap text-base-content/50`}>{formatDateTime(item.created_at)}</td>
-												<td className="font-mono text-xs text-base-content/70">{item.source || "-"}</td>
-												<td className="max-w-md truncate text-xs text-base-content/45">{truncate(item.description || "-", 100)}</td>
-												<td className={`${MONO_CELL} text-primary`}>{item.error_code.slice(0, 8)}…</td>
+											<tr
+												key={item.error_code}
+												className="clickable"
+												tabIndex={0}
+												onClick={() => setSelected(item.error_code)}
+												onKeyDown={(event) => {
+													if (event.key === "Enter" || event.key === " ") {
+														event.preventDefault();
+														setSelected(item.error_code);
+													}
+												}}
+											>
+												<td className={`${MONO_CELL} whitespace-nowrap text-fg-3`}>{formatDateTime(item.created_at)}</td>
+												<td className="font-mono text-xs text-fg-2">{item.source || "-"}</td>
+												<td className="max-w-md truncate text-xs text-fg-2">{truncate(item.description || "-", 100)}</td>
+												<td className={`${MONO_CELL} text-fg-3`}>{item.error_code.slice(0, 8)}…</td>
 											</tr>
 										))}
 									</tbody>
@@ -166,50 +183,39 @@ export function Errors() {
 			</div>
 
 			{selected !== null && (
-				<div className="modal modal-open modal-middle" role="dialog" aria-modal="true" aria-label="エラー詳細">
-					<div className="modal-box max-h-[calc(100dvh-2rem)] max-w-3xl border border-base-300">
-						<div className="flex items-start justify-between gap-4">
-							<div className="min-w-0">
-								<h2 className="font-display font-bold text-lg tracking-wide">エラー詳細</h2>
-								{detailQuery.data && (
-									<p className="mt-1 font-mono text-[11px] text-base-content/45">
-										{formatDateTime(detailQuery.data.created_at)} ・ {detailQuery.data.source || "(unknown)"}
-									</p>
-								)}
-							</div>
-							<button type="button" className="btn btn-ghost btn-sm" onClick={() => setSelected(null)}>
-								<X className="size-4" />
-								閉じる
-							</button>
-						</div>
-
-						{detailQuery.isLoading ? (
+				<Modal
+					label="エラー詳細"
+					title="エラー詳細"
+					meta={detail ? `${formatDateTime(detail.created_at)} ・ ${detail.source || "（不明）"}` : undefined}
+					onClose={() => setSelected(null)}
+				>
+					{detailQuery.isLoading ? (
+						<div className="mt-4">
 							<Loading />
-						) : detailQuery.error ? (
+						</div>
+					) : detailQuery.error ? (
+						<div className="mt-4">
 							<ErrorNotice error={detailQuery.error} />
-						) : detailQuery.data ? (
-							<div className="mt-4 space-y-3">
-								<div className="flex flex-wrap gap-2">
-									<Badge tone="slate">CODE {detailQuery.data.error_code.slice(0, 8)}…</Badge>
-									{detailQuery.data.command && <Badge tone="blue">/{detailQuery.data.command}</Badge>}
-									{detailQuery.data.guild_id && <Badge tone="slate">Guild {detailQuery.data.guild_id}</Badge>}
-									{detailQuery.data.user_id && <Badge tone="slate">User {detailQuery.data.user_id}</Badge>}
-								</div>
-								{detailQuery.data.description && (
-									<pre className="max-h-40 overflow-auto rounded-box border border-base-300 bg-base-100 p-3 font-mono text-[11px] whitespace-pre-wrap text-base-content/70">
-										{detailQuery.data.description}
-									</pre>
-								)}
-								<pre className="max-h-96 overflow-auto rounded-box border border-error/30 bg-base-100 p-3 font-mono text-[11px] whitespace-pre-wrap text-error/90">
-									{detailQuery.data.traceback || "(トレースバックなし)"}
-								</pre>
+						</div>
+					) : detail ? (
+						<div className="mt-5 space-y-4">
+							<div className="flex flex-wrap gap-2">
+								<Badge tone="slate">コード {detail.error_code.slice(0, 8)}…</Badge>
+								{detail.command && <Badge tone="blue">/{detail.command}</Badge>}
+								{detail.guild_id && <Badge tone="slate">サーバー {detail.guild_id}</Badge>}
+								{detail.user_id && <Badge tone="slate">ユーザー {detail.user_id}</Badge>}
 							</div>
-						) : null}
-					</div>
-					<button type="button" className="modal-backdrop" aria-label="閉じる" onClick={() => setSelected(null)}>
-						close
-					</button>
-				</div>
+							{detail.description && (
+								<pre className="max-h-40 overflow-auto rounded-lg border border-line bg-base-100 p-4 font-mono text-xs whitespace-pre-wrap text-fg-2">
+									{detail.description}
+								</pre>
+							)}
+							<pre className="max-h-96 overflow-auto rounded-lg border border-line bg-base-100 p-4 font-mono text-xs whitespace-pre-wrap text-fg-2">
+								{detail.traceback || "（トレースバックなし）"}
+							</pre>
+						</div>
+					) : null}
+				</Modal>
 			)}
 		</>
 	);

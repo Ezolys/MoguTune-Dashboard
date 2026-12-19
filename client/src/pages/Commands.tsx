@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { useState } from "react";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { api } from "../api";
 import { AXIS_TICK, CHART, TOOLTIP_PROPS } from "../components/chart";
-import { Badge, EmptyState, ErrorNotice, Loading, MONO_CELL, PageHeader, Pagination, Panel, StatCard, TABLE_CLASS } from "../components/ui";
+import { EmptyState, ErrorNotice, Loading, MONO_CELL, PageHeader, Pagination, Panel, StatCard, Status, TABLE_CLASS } from "../components/ui";
 import { formatDateTime, formatNumber, truncate } from "../format";
 
 const LIMIT = 50;
@@ -39,6 +39,7 @@ export function Commands() {
 
 	const summary = summaryQuery.data;
 	const logs = logsQuery.data;
+	const maxCommandCount = Math.max(1, ...(summary?.by_command ?? []).map((row) => row.count));
 
 	return (
 		<>
@@ -69,54 +70,70 @@ export function Commands() {
 			{summary && (
 				<div className="mb-4 space-y-4">
 					<div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-						<StatCard label="Executions" value={formatNumber(summary.total)} sub={`直近 ${days} 日`} />
+						<StatCard label="実行回数" value={formatNumber(summary.total)} sub={`直近 ${days} 日`} />
 						<StatCard
-							label="Success Rate"
+							label="成功率"
 							value={`${summary.success_rate}%`}
-							tone={summary.success_rate >= 99 ? "green" : summary.success_rate >= 95 ? "amber" : "red"}
+							tone={summary.success_rate < 95 ? "red" : summary.success_rate < 99 ? "amber" : "slate"}
 						/>
-						<StatCard label="Errors" value={formatNumber(summary.errors)} tone={summary.errors > 0 ? "red" : "slate"} />
-						<StatCard label="Commands" value={formatNumber(summary.by_command.length)} />
+						<StatCard label="エラー" value={formatNumber(summary.errors)} tone={summary.errors > 0 ? "red" : "slate"} />
+						<StatCard label="コマンド数" value={formatNumber(summary.by_command.length)} />
 					</div>
 
-					<div className="grid gap-4 lg:grid-cols-2">
-						<Panel title="日別の実行回数">
-							<div className="h-56">
+					<div className="grid gap-4 lg:grid-cols-3">
+						<Panel title="日別の実行回数" className="lg:col-span-2">
+							<div className="h-72">
 								<ResponsiveContainer width="100%" height="100%">
 									<AreaChart data={summary.by_day}>
-										<defs>
-											<linearGradient id="commandCount" x1="0" y1="0" x2="0" y2="1">
-												<stop offset="5%" stopColor={CHART.primary} stopOpacity={0.45} />
-												<stop offset="95%" stopColor={CHART.primary} stopOpacity={0} />
-											</linearGradient>
-										</defs>
-										<CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
+										<CartesianGrid vertical={false} stroke={CHART.grid} />
 										<XAxis dataKey="date" tick={AXIS_TICK} minTickGap={28} tickFormatter={(value: string) => value.slice(5)} />
 										<YAxis tick={AXIS_TICK} allowDecimals={false} width={32} />
 										<Tooltip {...TOOLTIP_PROPS} />
-										<Area type="monotone" dataKey="count" name="実行" stroke={CHART.primary} fill="url(#commandCount)" />
-										<Area type="monotone" dataKey="errors" name="失敗" stroke={CHART.error} fillOpacity={0} />
+										<Area
+											type="monotone"
+											dataKey="count"
+											name="実行"
+											stroke={CHART.primary}
+											strokeWidth={2}
+											fill={CHART.primary}
+											fillOpacity={0.12}
+										/>
+										<Area
+											type="monotone"
+											dataKey="errors"
+											name="失敗"
+											stroke={CHART.error}
+											strokeWidth={2}
+											fillOpacity={0}
+										/>
 									</AreaChart>
 								</ResponsiveContainer>
 							</div>
 						</Panel>
 
-						<Panel title="コマンド別 (上位10件)">
+						<Panel title="コマンド別（上位10件）">
 							{summary.by_command.length === 0 ? (
 								<EmptyState />
 							) : (
-								<div className="h-56">
-									<ResponsiveContainer width="100%" height="100%">
-										<BarChart data={summary.by_command} layout="vertical" margin={{ left: 16 }}>
-											<CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} />
-											<XAxis type="number" tick={AXIS_TICK} allowDecimals={false} />
-											<YAxis type="category" dataKey="command" tick={AXIS_TICK} width={110} />
-											<Tooltip {...TOOLTIP_PROPS} />
-											<Bar dataKey="count" name="実行" fill={CHART.primary} radius={[0, 4, 4, 0]} />
-											<Bar dataKey="errors" name="失敗" fill={CHART.error} radius={[0, 4, 4, 0]} />
-										</BarChart>
-									</ResponsiveContainer>
-								</div>
+								<ol className="space-y-2">
+									{summary.by_command.map((row) => (
+										<li key={row.command} className="grid grid-cols-[5.5rem_1fr_4.5rem] items-center gap-3">
+											<span className="truncate font-mono text-xs text-fg-2" title={row.command}>
+												/{row.command}
+											</span>
+											<span className="h-1.5 overflow-hidden rounded-full bg-base-300">
+												<span
+													className="block h-full rounded-full bg-primary"
+													style={{ width: `${(row.count / maxCommandCount) * 100}%` }}
+												/>
+											</span>
+											<span className="text-right font-mono text-xs tabular-nums text-fg">
+												{formatNumber(row.count)}
+												{row.errors > 0 && <span className="text-error"> / {row.errors}</span>}
+											</span>
+										</li>
+									))}
+								</ol>
 							)}
 						</Panel>
 					</div>
@@ -124,9 +141,10 @@ export function Commands() {
 			)}
 
 			<Panel title="実行ログ">
-				<div className="mb-3 flex flex-wrap items-center gap-2">
+				<div className="mb-4 flex flex-wrap items-center gap-2">
 					<select
 						className="select select-sm w-44"
+						aria-label="コマンドで絞り込み"
 						value={command}
 						onChange={(event) => {
 							setCommand(event.target.value);
@@ -142,6 +160,7 @@ export function Commands() {
 					</select>
 					<select
 						className="select select-sm w-36"
+						aria-label="結果で絞り込み"
 						value={status}
 						onChange={(event) => {
 							setStatus(event.target.value);
@@ -153,9 +172,10 @@ export function Commands() {
 						<option value="ng">失敗</option>
 					</select>
 					<label className="input input-sm w-52">
-						<Search className="size-3.5 opacity-50" />
+						<Search className="size-4 text-fg-3" />
 						<input
-							placeholder="検索 (Enter)"
+							placeholder="検索"
+							aria-label="ログを検索"
 							value={searchInput}
 							onChange={(event) => setSearchInput(event.target.value)}
 							onKeyDown={(event) => {
@@ -190,18 +210,22 @@ export function Commands() {
 								<tbody>
 									{logs.items.map((log, index) => (
 										<tr key={`${log.created_at}-${index}`}>
-											<td className={`${MONO_CELL} whitespace-nowrap text-base-content/50`}>{formatDateTime(log.created_at)}</td>
-											<td className={`${MONO_CELL} text-primary`}>/{log.command}</td>
+											<td className={`${MONO_CELL} whitespace-nowrap text-fg-3`}>{formatDateTime(log.created_at)}</td>
+											<td className={`${MONO_CELL} text-fg`}>/{log.command}</td>
 											<td>{log.guild_name ?? (log.guild_id ? String(log.guild_id) : "DM")}</td>
-											<td className={`${MONO_CELL} text-base-content/50`}>{log.user_id ?? "-"}</td>
+											<td className={`${MONO_CELL} text-fg-3`}>{log.user_id ?? "-"}</td>
 											<td>
 												{log.ok ? (
-													<Badge tone="green">成功</Badge>
+													<Status tone="green" className="text-xs text-fg-2">
+														成功
+													</Status>
 												) : (
-													<Badge tone={log.error_type === "internal" ? "red" : "amber"}>{log.error_type ?? "失敗"}</Badge>
+													<Status tone={log.error_type === "internal" ? "red" : "amber"} className="text-xs text-fg-2">
+														{log.error_type ?? "失敗"}
+													</Status>
 												)}
 											</td>
-											<td className="max-w-xs truncate font-mono text-[11px] text-base-content/40" title={log.options.join(", ")}>
+											<td className="max-w-xs truncate font-mono text-xs text-fg-3" title={log.options.join(", ")}>
 												{log.options.length > 0 ? truncate(log.options.join(", "), 60) : "-"}
 											</td>
 										</tr>

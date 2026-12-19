@@ -51,18 +51,18 @@ export function Guilds() {
 													{guild.icon_url ? (
 														<img src={guild.icon_url} alt="" className="size-6 rounded-full" />
 													) : (
-														<span className="grid size-6 place-items-center rounded-full bg-base-300 text-[10px] text-base-content/60">
+														<span className="grid size-6 place-items-center rounded-full bg-base-300 text-xs text-fg-2">
 															{guild.name.slice(0, 1)}
 														</span>
 													)}
-													<span className="font-medium">{guild.name}</span>
+													<span>{guild.name}</span>
 												</div>
 											</td>
-											<td className={`${MONO_CELL} text-base-content/50`}>{guild.guild_id}</td>
+											<td className={`${MONO_CELL} text-fg-3`}>{guild.guild_id}</td>
 											<td className={MONO_CELL}>{formatNumber(guild.member_count)}</td>
-											<td className={`${MONO_CELL} text-base-content/50`}>{formatDate(guild.joined_at)}</td>
+											<td className={`${MONO_CELL} text-fg-3`}>{formatDate(guild.joined_at)}</td>
 											<td className={MONO_CELL}>{formatNumber(stats?.quizzes ?? 0)}</td>
-											<td className={`${MONO_CELL} whitespace-nowrap text-base-content/50`}>
+											<td className={`${MONO_CELL} whitespace-nowrap text-fg-3`}>
 												{stats?.last_ended_at ? formatDateTime(stats.last_ended_at) : "-"}
 											</td>
 										</tr>

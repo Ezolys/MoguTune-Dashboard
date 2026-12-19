@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { api } from "../api";
-import { Badge, ErrorNotice, Led, Loading, PageHeader, Panel } from "../components/ui";
+import { ErrorNotice, Led, Loading, PageHeader, Panel, Status } from "../components/ui";
 import { formatDateTime } from "../format";
 
 export function Maintenance() {
@@ -39,7 +39,15 @@ export function Maintenance() {
 			<PageHeader
 				title="メンテナンス"
 				description="メンテナンス中はすべてのサーバーでクイズを開始できなくなります"
-				action={state?.enabled ? <Badge tone="red">メンテナンス中</Badge> : <Badge tone="green">通常稼働</Badge>}
+				action={
+					<Status
+						tone={state?.enabled ? "red" : "green"}
+						blink={state?.enabled}
+						className="pb-1 text-sm text-fg"
+					>
+						{state?.enabled ? "メンテナンス中" : "通常稼働"}
+					</Status>
+				}
 			/>
 
 			<div className="grid gap-4 lg:grid-cols-2">
@@ -48,42 +56,40 @@ export function Maintenance() {
 						<div className="flex items-center gap-3">
 							<Led tone={enabled ? "red" : "green"} blink={enabled} />
 							<div>
-								<p className="font-display font-bold text-lg tracking-wide">{enabled ? "メンテナンスモード" : "通常稼働"}</p>
-								<p className="mt-0.5 text-xs text-base-content/50">
+								<p className="text-base font-bold text-fg">{enabled ? "メンテナンスモード" : "通常稼働"}</p>
+								<p className="mt-0.5 text-xs text-fg-3">
 									{enabled ? "クイズの開始を停止しています" : "クイズを開始できます"}
 								</p>
 							</div>
 						</div>
-						<label className="flex cursor-pointer items-center gap-3">
-							<span className="font-mono text-[10px] tracking-[0.2em] text-base-content/40 uppercase">{enabled ? "ON" : "OFF"}</span>
-							<input
-								type="checkbox"
-								role="switch"
-								aria-label="メンテナンスモード"
-								className={`toggle toggle-lg ${enabled ? "toggle-error" : ""}`}
-								checked={enabled}
-								onChange={(event) => setEnabled(event.target.checked)}
-							/>
-						</label>
+						<input
+							type="checkbox"
+							role="switch"
+							aria-label="メンテナンスモード"
+							className={`toggle toggle-lg ${enabled ? "toggle-error" : ""}`}
+							checked={enabled}
+							onChange={(event) => setEnabled(event.target.checked)}
+						/>
 					</div>
 					{state?.updated_at && (
-						<p className="mt-4 border-t border-base-300 pt-3 font-mono text-[11px] text-base-content/40">
+						<p className="mt-4 border-t border-line pt-3 font-mono text-xs text-fg-3">
 							最終更新 {formatDateTime(state.updated_at)}
 							{state.updated_by ? ` / ${state.updated_by}` : ""}
 						</p>
 					)}
 				</Panel>
 
-				<Panel title="クイズ開始時に表示するメッセージ (任意)">
+				<Panel title="クイズ開始時に表示するメッセージ（任意）">
 					<textarea
 						className="textarea w-full leading-relaxed"
 						rows={4}
+						aria-label="クイズ開始時に表示するメッセージ"
 						placeholder="未入力の場合は Bot の言語設定に応じた既定メッセージが表示されます"
 						maxLength={1000}
 						value={message}
 						onChange={(event) => setMessage(event.target.value)}
 					/>
-					<p className="mt-1 text-right font-mono text-[10px] text-base-content/35">{message.length} / 1000</p>
+					<p className="mt-1 text-right font-mono text-xs tabular-nums text-fg-3">{message.length} / 1000</p>
 				</Panel>
 			</div>
 
@@ -92,17 +98,21 @@ export function Maintenance() {
 					{mutation.isPending && <span className="loading loading-spinner loading-xs" />}
 					変更を保存
 				</button>
-				{mutation.error && <span className="text-sm text-error">{mutation.error instanceof Error ? mutation.error.message : "保存に失敗しました"}</span>}
-				{mutation.isSuccess && <span className="text-sm text-success">保存しました</span>}
+				{mutation.error && (
+					<span className="text-sm text-error" role="alert">
+						{mutation.error instanceof Error ? mutation.error.message : "保存に失敗しました"}
+					</span>
+				)}
+				{mutation.isSuccess && <span className="text-sm text-fg-2">保存しました</span>}
 			</div>
 
 			<div className="mt-4">
 				<Panel title="動作">
-					<ul className="list-disc space-y-1 pl-5 text-sm text-base-content/60">
-						<li>有効中は /play (コンテキストメニュー含む) がクイズを開始せず、メンテナンスメッセージを返します。</li>
+					<ul className="list-disc space-y-1.5 pl-5 text-sm text-fg-2">
+						<li>有効中は /play（コンテキストメニューを含む）がクイズを開始せず、メンテナンスメッセージを返します。</li>
 						<li>実行中のクイズはそのまま継続され、/end で終了できます。</li>
 						<li>設定は MongoDB の bot_state コレクションに保存され、Bot 再起動後も維持されます。</li>
-						<li>Bot 側の /maintenance コマンド (オーナー専用) からも切り替えられます。</li>
+						<li>Bot 側の /maintenance コマンド（オーナー専用）からも切り替えられます。</li>
 					</ul>
 				</Panel>
 			</div>

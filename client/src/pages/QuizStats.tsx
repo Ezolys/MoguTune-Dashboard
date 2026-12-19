@@ -137,8 +137,8 @@ export function QuizStats() {
 				title="サーバー別の実施状況"
 				action={
 					guildStats && (
-						<span className="font-mono text-[10px] tracking-[0.2em] text-base-content/40">
-							{formatNumber(guildStats.total)} SERVERS
+						<span className="font-mono text-xs tabular-nums text-fg-3">
+							{formatNumber(guildStats.total)} サーバー
 						</span>
 					)
 				}
@@ -165,14 +165,14 @@ export function QuizStats() {
 							<tbody>
 								{guildStats.items.map((item) => (
 									<tr key={item.guild_id}>
-										<td className="max-w-xs truncate font-medium" title={item.guild_name ?? String(item.guild_id)}>
+										<td className="max-w-xs truncate" title={item.guild_name ?? String(item.guild_id)}>
 											{item.guild_name ?? item.guild_id}
 										</td>
 										<td className={MONO_CELL}>{formatNumber(item.quizzes)}</td>
 										<td className={MONO_CELL}>{formatNumber(item.completed)}</td>
 										<td className={MONO_CELL}>{formatNumber(item.questions)}</td>
 										<td className={MONO_CELL}>{formatNumber(item.participants)}</td>
-										<td className={`${MONO_CELL} whitespace-nowrap text-base-content/50`}>
+										<td className={`${MONO_CELL} whitespace-nowrap text-fg-3`}>
 											{item.last_ended_at ? formatDateTime(item.last_ended_at) : "-"}
 										</td>
 									</tr>
@@ -248,7 +248,7 @@ export function QuizStats() {
 										<tbody>
 											{playlistsQuery.data.items.map((item) => (
 												<tr key={item.key}>
-													<td className="max-w-xs truncate font-medium" title={item.name}>
+													<td className="max-w-xs truncate" title={item.name}>
 														{truncate(item.name, 50)}
 													</td>
 													<td>
@@ -256,11 +256,11 @@ export function QuizStats() {
 															{item.kind === "album" ? "アルバム" : "プレイリスト"}
 														</Badge>
 													</td>
-													<td className="text-base-content/60">{item.source ?? "-"}</td>
+													<td className="text-fg-2">{item.source ?? "-"}</td>
 													<td className={MONO_CELL}>{formatNumber(item.quizzes)}</td>
 													<td className={MONO_CELL}>{formatNumber(item.questions)}</td>
 													<td className={MONO_CELL}>{formatNumber(item.track_total)}</td>
-													<td className={`${MONO_CELL} whitespace-nowrap text-base-content/50`}>
+													<td className={`${MONO_CELL} whitespace-nowrap text-fg-3`}>
 														{formatDateTime(item.last_used_at)}
 													</td>
 												</tr>
@@ -305,7 +305,7 @@ export function QuizStats() {
 										<tbody>
 											{artistsQuery.data.items.map((item) => (
 												<tr key={item.author}>
-													<td className="max-w-xs truncate font-medium" title={item.author}>
+													<td className="max-w-xs truncate" title={item.author}>
 														{truncate(item.author, 50)}
 													</td>
 													<td className={MONO_CELL}>{formatNumber(item.asked)}</td>
@@ -356,7 +356,7 @@ export function QuizStats() {
 													<td className="max-w-xs">
 														{item.uri?.startsWith("http") ? (
 															<a
-																className="link link-hover block truncate font-medium"
+																className="link link-hover block truncate"
 																href={item.uri}
 																target="_blank"
 																rel="noreferrer"
@@ -365,12 +365,12 @@ export function QuizStats() {
 																{truncate(item.title, 40)}
 															</a>
 														) : (
-															<span className="block truncate font-medium" title={item.title}>
+															<span className="block truncate" title={item.title}>
 																{truncate(item.title, 40)}
 															</span>
 														)}
 													</td>
-													<td className="max-w-[12rem] truncate text-base-content/70" title={item.author}>
+													<td className="max-w-[12rem] truncate text-fg-2" title={item.author}>
 														{truncate(item.author, 30)}
 													</td>
 													<td className={MONO_CELL}>{formatNumber(item.asked)}</td>
@@ -379,7 +379,7 @@ export function QuizStats() {
 														{formatPercent(item.accuracy)}
 													</td>
 													<td className={MONO_CELL}>{formatNumber(item.wrong)}</td>
-													<td className="text-base-content/60">{item.source ?? "-"}</td>
+													<td className="text-fg-2">{item.source ?? "-"}</td>
 												</tr>
 											))}
 										</tbody>
@@ -465,7 +465,7 @@ export function QuizStats() {
 											<tbody>
 												{userArtistsQuery.data.items.map((item) => (
 													<tr key={item.author}>
-														<td className="max-w-xs truncate font-medium" title={item.author}>
+														<td className="max-w-xs truncate" title={item.author}>
 															{truncate(item.author, 50)}
 														</td>
 														<td className={MONO_CELL}>{formatNumber(item.correct)}</td>
