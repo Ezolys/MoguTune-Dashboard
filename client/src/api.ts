@@ -72,8 +72,8 @@ export const api = {
 	analysisList: (params: { q?: string; limit: number; offset: number }) =>
 		request<AnalysisListResponse>(`/analysis/list${query({ ...params })}`),
 	analysisDetail: (videoId: string) => request<AnalysisDetail>(`/analysis/${encodeURIComponent(videoId)}`),
-	analysisQueue: (url: string) =>
-		request<AnalysisQueueResponse>("/analysis/queue", { method: "POST", body: JSON.stringify({ url }) }),
+	analysisQueue: (url: string, force = false) =>
+		request<AnalysisQueueResponse>("/analysis/queue", { method: "POST", body: JSON.stringify({ url, force }) }),
 	analysisJobs: () => request<AnalysisQueueStatus>("/analysis/queue"),
 
 	feedback: (params: { limit: number; offset: number; type?: FeedbackType; status?: FeedbackStatus }) =>

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Music2, Search } from "lucide-react";
+import { ExternalLink, Music2, RefreshCw, Search } from "lucide-react";
 import { useState } from "react";
 
 import { api } from "../api";
@@ -79,6 +79,15 @@ const JOB_STATUS: Record<AnalysisJob["status"], { label: string; tone: "blue" | 
 	error: { label: "失敗", tone: "red" },
 };
 
+type ReanalyzeTarget = { videoId: string; title: string | null; url: string };
+type ReanalyzeFeedback = { tone: "success" | "warning" | "error"; text: string };
+
+const FEEDBACK_CLASS: Record<ReanalyzeFeedback["tone"], string> = {
+	success: "alert-success",
+	warning: "alert-warning",
+	error: "alert-error",
+};
+
 function jobElapsed(job: AnalysisJob): string {
 	if (job.status === "running") {
 		return job.started_at ? formatSeconds(Date.now() / 1000 - job.started_at) : "-";
@@ -99,8 +108,11 @@ export function Analysis() {
 	const [search, setSearch] = useState("");
 	const [selectedId, setSelectedId] = useState<string | null>(null);
 	const [url, setUrl] = useState("");
+	const [force, setForce] = useState(false);
 	const [notice, setNotice] = useState<string | null>(null);
 	const [queueError, setQueueError] = useState<string | null>(null);
+	const [reanalyzeFeedback, setReanalyzeFeedback] = useState<ReanalyzeFeedback | null>(null);
+	const [reanalyzingId, setReanalyzingId] = useState<string | null>(null);
 	const queryClient = useQueryClient();
 
 	const listQuery = useQuery({
@@ -119,11 +131,16 @@ export function Analysis() {
 		refetchInterval: 5_000,
 	});
 	const queueMutation = useMutation({
-		mutationFn: () => api.analysisQueue(url.trim()),
+		mutationFn: () => api.analysisQueue(url.trim(), force),
 		onSuccess: (data) => {
-			setNotice(`解析を追加しました: ${data.queued}曲（スキップ: ${data.skipped}曲）`);
+			setNotice(
+				data.queued > 0
+					? `解析を追加しました: ${data.queued}曲（スキップ: ${data.skipped}曲）`
+					: `追加された曲はありませんでした（スキップ: ${data.skipped}曲）`,
+			);
 			setQueueError(null);
 			setUrl("");
+			setForce(false);
 			void queryClient.invalidateQueries({ queryKey: ["analysis", "list"] });
 			void queryClient.invalidateQueries({ queryKey: ["analysis", "jobs"] });
 		},
@@ -132,6 +149,39 @@ export function Analysis() {
 			setNotice(null);
 		},
 	});
+	const reanalyzeMutation = useMutation({
+		mutationFn: (target: ReanalyzeTarget) => api.analysisQueue(target.url, true),
+		onMutate: (target) => {
+			setReanalyzeFeedback(null);
+			setReanalyzingId(target.videoId);
+		},
+		onSuccess: (data, target) => {
+			setReanalyzingId(null);
+			setReanalyzeFeedback(
+				data.queued > 0
+					? { tone: "success", text: `再解析をキューに追加しました: ${target.title ?? target.videoId}` }
+					: { tone: "warning", text: "再解析を追加できませんでした: すでに解析キューにあるか、対象を投入できませんでした" },
+			);
+			void queryClient.invalidateQueries({ queryKey: ["analysis", "list"] });
+			void queryClient.invalidateQueries({ queryKey: ["analysis", "jobs"] });
+			void queryClient.invalidateQueries({ queryKey: ["analysis", "detail"] });
+		},
+		onError: (error) => {
+			setReanalyzingId(null);
+			setReanalyzeFeedback({ tone: "error", text: error instanceof Error ? error.message : String(error) });
+		},
+	});
+
+	const requestReanalyze = (target: ReanalyzeTarget) => {
+		if (reanalyzingId !== null) {
+			return;
+		}
+		const label = target.title ?? target.videoId;
+		if (!window.confirm(`「${label}」を再解析しますか？\n現在の解析結果は新しい結果で上書きされます。`)) {
+			return;
+		}
+		reanalyzeMutation.mutate(target);
+	};
 
 	const items = listQuery.data?.items ?? [];
 	const detail = detailQuery.data;
@@ -162,8 +212,18 @@ export function Analysis() {
 						/>
 					</label>
 					<button type="submit" className="btn btn-sm btn-primary" disabled={queueMutation.isPending || !url.trim()}>
-						{queueMutation.isPending ? "追加中..." : "解析を実行"}
+						{queueMutation.isPending ? "追加中..." : force ? "強制再解析を実行" : "解析を実行"}
 					</button>
+					<label className="flex cursor-pointer items-center gap-1.5 text-xs text-base-content/60">
+						<input
+							type="checkbox"
+							className="checkbox checkbox-xs"
+							checked={force}
+							disabled={queueMutation.isPending}
+							onChange={(event) => setForce(event.target.checked)}
+						/>
+						解析済みでも再解析する
+					</label>
 					<span className="text-xs text-base-content/40">1曲ずつ順に解析されます。しばらく時間がかかる場合があります。</span>
 				</form>
 				{notice && <div className="alert alert-success alert-soft mt-3 text-sm">{notice}</div>}
@@ -266,6 +326,14 @@ export function Analysis() {
 					</label>
 				}
 			>
+				{reanalyzeFeedback && (
+					<div
+						role={reanalyzeFeedback.tone === "error" ? "alert" : "status"}
+						className={`alert ${FEEDBACK_CLASS[reanalyzeFeedback.tone]} alert-soft mb-3 text-sm`}
+					>
+						{reanalyzeFeedback.text}
+					</div>
+				)}
 				{listQuery.isLoading ? (
 					<Loading />
 				) : listQuery.error ? (
@@ -305,16 +373,39 @@ export function Analysis() {
 											<td className={`${MONO_CELL} whitespace-nowrap text-base-content/50`}>{formatEpoch(item.analyzed_at)}</td>
 											<td className={`${MONO_CELL} whitespace-nowrap text-base-content/50`}>{item.analyzed_by ?? "-"}</td>
 											<td className="text-right">
-												<a
-													className="btn btn-ghost btn-xs"
-													href={sourceUrl(item.video_id, item.url)}
-													target="_blank"
-													rel="noreferrer"
-													onClick={(event) => event.stopPropagation()}
-													aria-label="元のページを開く"
-												>
-													<ExternalLink className="size-3.5" />
-												</a>
+												<div className="flex items-center justify-end gap-0.5">
+													<button
+														type="button"
+														className="btn btn-ghost btn-xs"
+														disabled={reanalyzingId !== null}
+														onClick={(event) => {
+															event.stopPropagation();
+															requestReanalyze({
+																videoId: item.video_id,
+																title: item.title,
+																url: sourceUrl(item.video_id, item.url),
+															});
+														}}
+														aria-label="再解析する"
+														title="再解析する"
+													>
+														{reanalyzingId === item.video_id ? (
+															<span className="loading loading-spinner loading-xs" />
+														) : (
+															<RefreshCw className="size-3.5" />
+														)}
+													</button>
+													<a
+														className="btn btn-ghost btn-xs"
+														href={sourceUrl(item.video_id, item.url)}
+														target="_blank"
+														rel="noreferrer"
+														onClick={(event) => event.stopPropagation()}
+														aria-label="元のページを開く"
+													>
+														<ExternalLink className="size-3.5" />
+													</a>
+												</div>
 											</td>
 										</tr>
 									))}
@@ -342,7 +433,17 @@ export function Analysis() {
 						) : detailQuery.error ? (
 							<ErrorNotice error={detailQuery.error} />
 						) : detail ? (
-							<AnalysisDetailView detail={detail} />
+							<AnalysisDetailView
+								detail={detail}
+								reanalyzing={reanalyzingId === detail.video_id}
+								onReanalyze={() =>
+									requestReanalyze({
+										videoId: detail.video_id,
+										title: detail.title,
+										url: sourceUrl(detail.video_id, detail.url),
+									})
+								}
+							/>
 						) : null}
 					</div>
 					<button type="button" className="modal-backdrop" onClick={() => setSelectedId(null)} aria-label="閉じる" />
@@ -352,7 +453,15 @@ export function Analysis() {
 	);
 }
 
-function AnalysisDetailView({ detail }: { detail: AnalysisDetail }) {
+function AnalysisDetailView({
+	detail,
+	reanalyzing,
+	onReanalyze,
+}: {
+	detail: AnalysisDetail;
+	reanalyzing: boolean;
+	onReanalyze: () => void;
+}) {
 	const lastSection = detail.sections[detail.sections.length - 1];
 	const total = detail.duration ?? lastSection?.end ?? 0;
 
@@ -367,6 +476,10 @@ function AnalysisDetailView({ detail }: { detail: AnalysisDetail }) {
 				<span>解析日時: {formatEpoch(detail.analyzed_at)}</span>
 				<span>解析: {detail.analyzed_by ?? "-"}</span>
 				{detail.platform === "soundcloud" && <Badge tone="slate">SoundCloud</Badge>}
+				<button type="button" className="btn btn-ghost btn-xs" disabled={reanalyzing} onClick={onReanalyze}>
+					{reanalyzing ? <span className="loading loading-spinner loading-xs" /> : <RefreshCw className="size-3" />}
+					再解析
+				</button>
 				<a className="link link-primary" href={sourceUrl(detail.video_id, detail.url)} target="_blank" rel="noreferrer">
 					元のページを開く
 				</a>
