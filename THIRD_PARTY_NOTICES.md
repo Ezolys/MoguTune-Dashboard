@@ -6,7 +6,7 @@
 
 ## Google Material Symbols
 
-`client/public/logo.png` および `client/public/icon.png` には、Google の Material Symbols (Outlined, Fill 1) の `music_note_2` アイコンを改変して使用しています (トリミング・配色変更・角丸背景の追加)。
+`client/src/assets/logo.png` および `client/src/assets/icon.png` には、Google の Material Symbols (Outlined, Fill 1) の `music_note_2` アイコンを改変して使用しています (トリミング・配色変更・角丸背景の追加)。
 
 - 出典: https://github.com/google/material-design-icons (Material Symbols は同リポジトリの `symbols/` 配下。使用元: `symbols/web/music_note_2/materialsymbolsoutlined/music_note_2_fill1_24px.svg`)
 - ライセンス: Apache License, Version 2.0

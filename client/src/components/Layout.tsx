@@ -4,6 +4,7 @@ import { Fragment, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { api } from "../api";
+import logoUrl from "../assets/logo.png";
 import { Status } from "./ui";
 
 const NAV_GROUPS = [
@@ -84,7 +85,7 @@ export function Layout() {
 				<label htmlFor="nav-drawer" aria-label="メニューを閉じる" className="drawer-overlay" />
 				<aside className="flex min-h-full w-64 flex-col border-r border-line bg-deep">
 					<div className="flex items-center gap-3 px-5 py-5">
-						<img src="/logo.png" alt="" className="size-9 shrink-0" />
+						<img src={logoUrl} alt="" className="size-9 shrink-0" />
 						<div>
 							<p className="text-base leading-none font-bold text-fg">MoguTune</p>
 							<p className="mt-1 font-mono text-xs text-fg-3">Dashboard</p>
