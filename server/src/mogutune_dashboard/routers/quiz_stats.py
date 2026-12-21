@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Query
 
 from mogutune_dashboard.deps import DbDep
-from mogutune_dashboard.utils import accuracy_percent, days_ago, to_jsonable
+from mogutune_dashboard.utils import accuracy_percent, days_ago, id_str, to_jsonable
 
 router = APIRouter(prefix="/api/quiz", tags=["quiz-stats"])
 
@@ -123,7 +123,7 @@ async def quiz_guilds(
 	rows = await cursor.to_list(length=GUILD_STATS_LIMIT)
 	items = [
 		{
-			"guild_id": row.get("_id"),
+			"guild_id": id_str(row.get("_id")),
 			"guild_name": row.get("guild_name"),
 			"quizzes": _int_field(row, "quizzes"),
 			"completed": _int_field(row, "completed"),
@@ -351,7 +351,7 @@ async def quiz_users(
 		participated = _int_field(row, "participated")
 		items.append(
 			{
-				"user_id": row.get("_id"),
+				"user_id": id_str(row.get("_id")),
 				"participated": participated,
 				"correct": correct,
 				"wrong": _int_field(row, "wrong"),
@@ -418,4 +418,4 @@ async def quiz_user_artists(
 		}
 		for row in rows
 	]
-	return {"user_id": user_id, "items": items}
+	return {"user_id": str(user_id), "items": items}

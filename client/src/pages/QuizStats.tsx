@@ -28,12 +28,12 @@ type UserSort = "correct" | "accuracy" | "participated";
 
 export function QuizStats() {
 	const [days, setDays] = useState<number | null>(30);
-	const [guildId, setGuildId] = useState<number | undefined>(undefined);
+	const [guildId, setGuildId] = useState<string | undefined>(undefined);
 	const [tab, setTab] = useState<StatTab>("playlists");
 	const [offset, setOffset] = useState(0);
 	const [questionSort, setQuestionSort] = useState<QuestionSort>("asked");
 	const [userSort, setUserSort] = useState<UserSort>("correct");
-	const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
+	const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 	const daysParam = days ?? undefined;
 
 	const guildsQuery = useQuery({ queryKey: ["guilds"], queryFn: api.guilds, staleTime: 300_000 });
@@ -78,7 +78,7 @@ export function QuizStats() {
 		setSelectedUserId(null);
 	};
 	const changeGuild = (value: string) => {
-		setGuildId(value === "" ? undefined : Number(value));
+		setGuildId(value === "" ? undefined : value);
 		setOffset(0);
 		setSelectedUserId(null);
 	};

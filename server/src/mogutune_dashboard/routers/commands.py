@@ -12,7 +12,7 @@ from fastapi import APIRouter, Query
 
 from mogutune_dashboard.config import get_settings
 from mogutune_dashboard.deps import DbDep
-from mogutune_dashboard.utils import daily_rows, date_string_expr, days_ago, fill_daily, recent_days, to_jsonable
+from mogutune_dashboard.utils import daily_rows, date_string_expr, days_ago, fill_daily, id_str, recent_days, to_jsonable
 
 router = APIRouter(prefix="/api/commands", tags=["commands"])
 
@@ -97,7 +97,8 @@ async def command_summary(
 		],
 		"by_day": fill_daily(daily_rows(facet.get("by_day", []), ("count", "errors")), days_list, ("count", "errors")),
 		"by_guild": [
-			{"guild_id": row["_id"], "guild_name": row.get("guild_name"), "count": row.get("count", 0)} for row in facet.get("by_guild", [])
+			{"guild_id": id_str(row["_id"]), "guild_name": row.get("guild_name"), "count": row.get("count", 0)}
+			for row in facet.get("by_guild", [])
 		],
 	}
 
@@ -130,7 +131,16 @@ async def command_logs(  # noqa: PLR0913, PLR0917
 
 	docs = await db["command_logs"].find(query).sort("created_at", -1).skip(offset).limit(limit).to_list(length=limit)
 	total = await db["command_logs"].count_documents(query)
-	return {"items": [to_jsonable({key: value for key, value in doc.items() if key != "_id"}) for doc in docs], "total": total}
+	return {"items": [_command_log_item(doc) for doc in docs], "total": total}
+
+
+def _command_log_item(doc: dict) -> dict:
+	"""コマンドログを API レスポンス用の形式へ変換する"""
+	item = {key: value for key, value in doc.items() if key != "_id"}
+	for key in ("guild_id", "user_id", "channel_id"):
+		if key in item:
+			item[key] = id_str(item[key])
+	return to_jsonable(item)
 
 
 @router.get("/filters")

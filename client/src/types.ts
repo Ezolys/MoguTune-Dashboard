@@ -9,11 +9,11 @@ export interface LavalinkNode {
 export type QuizPhase = "preparing" | "answering" | "playing";
 
 export interface ActiveSession {
-	guild_id: number;
+	guild_id: string;
 	guild_name: string | null;
-	channel_id: number;
+	channel_id: string;
 	voice_channel_name: string | null;
-	owner_id: number | null;
+	owner_id: string | null;
 	query: string;
 	question_index: number;
 	question_total: number;
@@ -40,7 +40,7 @@ export interface StatusResponse {
 }
 
 export interface Guild {
-	guild_id: number;
+	guild_id: string;
 	name: string;
 	member_count: number;
 	icon_url: string | null;
@@ -61,16 +61,16 @@ export interface CommandSummary {
 	success_rate: number;
 	by_command: { command: string; count: number; errors: number }[];
 	by_day: DailyPoint[];
-	by_guild: { guild_id: number; guild_name: string | null; count: number }[];
+	by_guild: { guild_id: string; guild_name: string | null; count: number }[];
 }
 
 export interface CommandLog {
 	command: string;
 	ok: boolean;
-	guild_id: number | null;
+	guild_id: string | null;
 	guild_name: string | null;
-	channel_id: number | null;
-	user_id: number | null;
+	channel_id: string | null;
+	user_id: string | null;
 	options: string[];
 	error_type: string | null;
 	error_code: string | null;
@@ -83,15 +83,15 @@ export interface CommandLogsResponse {
 }
 
 export interface QuizHistoryItem {
-	guild_id: number;
+	guild_id: string;
 	guild_name: string | null;
-	channel_id: number | null;
+	channel_id: string | null;
 	voice_channel_name: string | null;
-	owner_id: number | null;
+	owner_id: string | null;
 	query: string;
 	question_total: number;
 	completed_questions: number;
-	participants: number[];
+	participants: string[];
 	correct_counts: Record<string, number>;
 	started_at: string | null;
 	ended_at: string;
@@ -136,8 +136,8 @@ export interface ErrorItem {
 	source: string;
 	description: string;
 	traceback_hash: string;
-	guild_id: number | null;
-	user_id: number | null;
+	guild_id: string | null;
+	user_id: string | null;
 	command: string | null;
 	created_at: string;
 }
@@ -254,9 +254,9 @@ export interface FeedbackItem {
 	id: string;
 	type: FeedbackType;
 	status: FeedbackStatus;
-	guild_id: number;
-	channel_id: number | null;
-	user_id: number;
+	guild_id: string;
+	channel_id: string | null;
+	user_id: string;
 	user_name: string;
 	query: string | null;
 	question_number: number;
@@ -280,7 +280,7 @@ export interface FeedbackResponse {
 }
 
 export interface GuildQuizStat {
-	guild_id: number;
+	guild_id: string;
 	guild_name: string | null;
 	quizzes: number;
 	completed: number;
@@ -348,7 +348,7 @@ export interface TrackStatsResponse {
 }
 
 export interface UserStat {
-	user_id: number;
+	user_id: string;
 	participated: number;
 	correct: number;
 	wrong: number;
@@ -368,6 +368,6 @@ export interface UserArtistStat {
 }
 
 export interface UserArtistStatsResponse {
-	user_id: number;
+	user_id: string;
 	items: UserArtistStat[];
 }

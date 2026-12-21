@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from mogutune_dashboard.access import CurrentUser
 from mogutune_dashboard.config import get_settings
 from mogutune_dashboard.deps import HttpDep
+from mogutune_dashboard.utils import id_str
 
 router = APIRouter(prefix="/api/feedback", tags=["feedback"])
 overrides_router = APIRouter(prefix="/api/overrides", tags=["overrides"])
@@ -106,7 +107,20 @@ async def list_feedback(
 		params["type"] = feedback_type
 	if feedback_status is not None:
 		params["status"] = feedback_status
-	return await _backend_request(http, "GET", "/feedback", params=params)
+	data = await _backend_request(http, "GET", "/feedback", params=params)
+	items = data.get("items")
+	if isinstance(items, list):
+		data = {**data, "items": [_feedback_item(item) if isinstance(item, dict) else item for item in items]}
+	return data
+
+
+def _feedback_item(item: dict[str, Any]) -> dict[str, Any]:
+	"""フィードバック項目の Discord ID を文字列化する"""
+	result = dict(item)
+	for key in ("user_id", "guild_id", "channel_id"):
+		if key in result:
+			result[key] = id_str(result[key])
+	return result
 
 
 @router.put("/{feedback_id}/title")

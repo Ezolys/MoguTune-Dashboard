@@ -77,6 +77,32 @@ async def test_list_feedback_proxies_query_and_secret(monkeypatch: pytest.Monkey
 	assert kwargs["headers"] == {"Secret": "secret"}
 
 
+async def test_list_feedback_stringifies_ids(monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setattr(feedback, "get_settings", _get_settings)
+	payload = {
+		"detail": "OK",
+		"data": {
+			"items": [
+				{
+					"id": "feedback-id",
+					"user_id": 1234567890123456789,
+					"guild_id": 1234567890123456790,
+					"channel_id": 1234567890123456791,
+				}
+			],
+			"total": 1,
+		},
+	}
+	http = FakeHttp(FakeResponse(payload=payload))
+
+	result = await feedback.list_feedback(http=http, limit=25, offset=0, feedback_type=None, feedback_status=None)
+
+	item = result["items"][0]
+	assert item["user_id"] == "1234567890123456789"
+	assert item["guild_id"] == "1234567890123456790"
+	assert item["channel_id"] == "1234567890123456791"
+
+
 async def test_fix_title_passes_updated_by(monkeypatch: pytest.MonkeyPatch) -> None:
 	monkeypatch.setattr(feedback, "get_settings", _get_settings)
 	http = FakeHttp(FakeResponse(payload={"detail": "OK", "data": {"video_id": "vid", "status": "resolved"}}))

@@ -29,6 +29,20 @@ def to_jsonable(value: Any) -> Any:  # noqa: ANN401
 	return value
 
 
+def id_str(value: Any) -> str | None:  # noqa: ANN401
+	"""Discord ID を文字列へ変換する (JavaScript の数値精度落ちを防ぐ)"""
+	return None if value is None else str(value)
+
+
+def session_json(session: dict) -> dict:
+	"""実行中クイズセッションの Discord ID を文字列化する"""
+	result = dict(session)
+	for key in ("guild_id", "channel_id", "owner_id"):
+		if key in result:
+			result[key] = id_str(result[key])
+	return result
+
+
 def days_ago(days: int, now: datetime.datetime | None = None) -> datetime.datetime:
 	"""指定日数前の時刻 (UTC) を返す"""
 	return (now or datetime.datetime.now(tz=datetime.UTC)) - datetime.timedelta(days=days)

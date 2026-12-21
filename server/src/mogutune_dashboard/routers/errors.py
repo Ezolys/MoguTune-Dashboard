@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from mogutune_dashboard.config import get_settings
 from mogutune_dashboard.deps import DbDep
-from mogutune_dashboard.utils import daily_rows, date_string_expr, days_ago, fill_daily, recent_days, to_jsonable
+from mogutune_dashboard.utils import daily_rows, date_string_expr, days_ago, fill_daily, id_str, recent_days, to_jsonable
 
 router = APIRouter(prefix="/api/errors", tags=["errors"])
 
@@ -101,7 +101,11 @@ async def list_errors(
 
 def _error_item(doc: dict) -> dict:
 	"""エラードキュメントを API レスポンス用の形式へ変換する"""
-	return to_jsonable({key: value for key, value in doc.items() if key != "_id"} | {"error_code": doc["_id"]})
+	item = {key: value for key, value in doc.items() if key != "_id"} | {"error_code": doc["_id"]}
+	for key in ("guild_id", "user_id"):
+		if key in item:
+			item[key] = id_str(item[key])
+	return to_jsonable(item)
 
 
 @router.get("/{error_code}")
@@ -110,7 +114,7 @@ async def error_detail(error_code: str, db: DbDep) -> dict:
 	doc = await db["internal_errors"].find_one({"_id": error_code})
 	if doc is None:
 		raise HTTPException(status_code=404, detail="エラーが見つかりません")
-	return to_jsonable({key: value for key, value in doc.items() if key != "_id"} | {"error_code": doc["_id"]})
+	return _error_item(doc)
 
 
 def _first_count(rows: list[dict] | None) -> int:

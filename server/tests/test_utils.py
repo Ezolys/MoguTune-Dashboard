@@ -9,7 +9,17 @@ from zoneinfo import ZoneInfo
 
 from bson import ObjectId
 
-from mogutune_dashboard.utils import accuracy_percent, daily_rows, date_string_expr, days_ago, fill_daily, recent_days, to_jsonable
+from mogutune_dashboard.utils import (
+	accuracy_percent,
+	daily_rows,
+	date_string_expr,
+	days_ago,
+	fill_daily,
+	id_str,
+	recent_days,
+	session_json,
+	to_jsonable,
+)
 
 
 def test_to_jsonable() -> None:
@@ -19,6 +29,18 @@ def test_to_jsonable() -> None:
 	assert to_jsonable(ObjectId("507f1f77bcf86cd799439011")) == "507f1f77bcf86cd799439011"
 	assert to_jsonable({"a": [datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)]}) == {"a": ["2026-01-01T00:00:00+00:00"]}
 	assert to_jsonable(1) == 1
+
+
+def test_id_str_and_session_json() -> None:
+	assert id_str(None) is None
+	assert id_str(1234567890123456789) == "1234567890123456789"
+	session = session_json({"guild_id": 1234567890123456789, "channel_id": 1234567890123456790, "owner_id": None, "phase": "playing"})
+	assert session == {
+		"guild_id": "1234567890123456789",
+		"channel_id": "1234567890123456790",
+		"owner_id": None,
+		"phase": "playing",
+	}
 
 
 def test_recent_days() -> None:

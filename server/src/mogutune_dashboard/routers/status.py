@@ -9,7 +9,7 @@ import datetime
 from fastapi import APIRouter
 
 from mogutune_dashboard.deps import DbDep
-from mogutune_dashboard.utils import to_jsonable
+from mogutune_dashboard.utils import session_json, to_jsonable
 
 router = APIRouter(prefix="/api", tags=["status"])
 
@@ -32,4 +32,7 @@ async def get_status(db: DbDep) -> dict:
 		online = (datetime.datetime.now(tz=datetime.UTC) - updated_at).total_seconds() <= ONLINE_THRESHOLD_SECONDS
 
 	status = {key: value for key, value in doc.items() if key != "_id"}
+	sessions = status.get("active_sessions")
+	if isinstance(sessions, list):
+		status["active_sessions"] = [session_json(session) for session in sessions if isinstance(session, dict)]
 	return {"online": online, "status": to_jsonable(status)}

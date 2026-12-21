@@ -11,7 +11,7 @@ from fastapi import APIRouter, Query
 
 from mogutune_dashboard.config import get_settings
 from mogutune_dashboard.deps import DbDep
-from mogutune_dashboard.utils import daily_rows, date_string_expr, days_ago, fill_daily, recent_days, to_jsonable
+from mogutune_dashboard.utils import daily_rows, date_string_expr, days_ago, fill_daily, id_str, recent_days, session_json, to_jsonable
 
 router = APIRouter(prefix="/api/quiz", tags=["quiz"])
 
@@ -24,8 +24,9 @@ async def active_quizzes(db: DbDep) -> dict:
 	doc = await db["bot_status"].find_one({"_id": "current"}, {"active_sessions": 1, "updated_at": 1})
 	if doc is None:
 		return {"sessions": [], "updated_at": None}
+	sessions = [session_json(session) for session in doc.get("active_sessions", []) if isinstance(session, dict)]
 	return {
-		"sessions": to_jsonable(doc.get("active_sessions", [])),
+		"sessions": to_jsonable(sessions),
 		"updated_at": to_jsonable(doc.get("updated_at")),
 	}
 
@@ -44,7 +45,19 @@ async def quiz_history(
 
 	docs = await db["quiz_history"].find(query).sort("ended_at", -1).skip(offset).limit(limit).to_list(length=limit)
 	total = await db["quiz_history"].count_documents(query)
-	return {"items": [to_jsonable({key: value for key, value in doc.items() if key != "_id"}) for doc in docs], "total": total}
+	return {"items": [_quiz_history_item(doc) for doc in docs], "total": total}
+
+
+def _quiz_history_item(doc: dict) -> dict:
+	"""クイズ履歴ドキュメントを API レスポンス用の形式へ変換する"""
+	item = {key: value for key, value in doc.items() if key != "_id"}
+	for key in ("guild_id", "channel_id", "owner_id"):
+		if key in item:
+			item[key] = id_str(item[key])
+	participants = item.get("participants")
+	if isinstance(participants, list):
+		item["participants"] = [id_str(user_id) for user_id in participants]
+	return to_jsonable(item)
 
 
 @router.get("/summary")

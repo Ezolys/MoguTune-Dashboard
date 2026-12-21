@@ -55,32 +55,32 @@ export const api = {
 	status: () => request<StatusResponse>("/status"),
 	guilds: () => request<Guild[]>("/guilds"),
 
-	commandSummary: (days: number, guildId?: number) =>
+	commandSummary: (days: number, guildId?: string) =>
 		request<CommandSummary>(`/commands/summary${query({ days, guild_id: guildId })}`),
-	commandLogs: (params: { limit: number; offset: number; guild_id?: number; command?: string; ok?: boolean; q?: string }) =>
+	commandLogs: (params: { limit: number; offset: number; guild_id?: string; command?: string; ok?: boolean; q?: string }) =>
 		request<CommandLogsResponse>(`/commands/logs${query({ ...params })}`),
 	commandFilters: () => request<{ commands: string[] }>("/commands/filters"),
 
 	quizActive: () => request<ActiveQuizResponse>("/quiz/active"),
-	quizHistory: (params: { limit: number; offset: number; guild_id?: number }) =>
+	quizHistory: (params: { limit: number; offset: number; guild_id?: string }) =>
 		request<QuizHistoryResponse>(`/quiz/history${query({ ...params })}`),
-	quizSummary: (days: number, guildId?: number) => request<QuizSummary>(`/quiz/summary${query({ days, guild_id: guildId })}`),
-	quizGuilds: (days?: number, guildId?: number) =>
+	quizSummary: (days: number, guildId?: string) => request<QuizSummary>(`/quiz/summary${query({ days, guild_id: guildId })}`),
+	quizGuilds: (days?: number, guildId?: string) =>
 		request<GuildQuizStatsResponse>(`/quiz/guilds${query({ days, guild_id: guildId })}`),
-	quizPlaylists: (params: { days?: number; guild_id?: number; limit: number; offset: number }) =>
+	quizPlaylists: (params: { days?: number; guild_id?: string; limit: number; offset: number }) =>
 		request<PlaylistStatsResponse>(`/quiz/playlists${query({ ...params })}`),
-	quizArtists: (params: { days?: number; guild_id?: number; sort: "asked" | "accuracy"; limit: number; offset: number }) =>
+	quizArtists: (params: { days?: number; guild_id?: string; sort: "asked" | "accuracy"; limit: number; offset: number }) =>
 		request<ArtistStatsResponse>(`/quiz/artists${query({ ...params })}`),
-	quizTracks: (params: { days?: number; guild_id?: number; sort: "asked" | "accuracy"; limit: number; offset: number }) =>
+	quizTracks: (params: { days?: number; guild_id?: string; sort: "asked" | "accuracy"; limit: number; offset: number }) =>
 		request<TrackStatsResponse>(`/quiz/tracks${query({ ...params })}`),
 	quizUsers: (params: {
 		days?: number;
-		guild_id?: number;
+		guild_id?: string;
 		sort: "correct" | "accuracy" | "participated";
 		limit: number;
 		offset: number;
 	}) => request<UserStatsResponse>(`/quiz/users${query({ ...params })}`),
-	quizUserArtists: (userId: number, params: { days?: number; guild_id?: number; limit?: number }) =>
+	quizUserArtists: (userId: string, params: { days?: number; guild_id?: string; limit?: number }) =>
 		request<UserArtistStatsResponse>(`/quiz/users/${userId}/artists${query({ ...params })}`),
 
 	errorSummary: (days: number) => request<ErrorSummary>(`/errors/summary${query({ days })}`),
