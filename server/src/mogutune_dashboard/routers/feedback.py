@@ -18,7 +18,7 @@ from mogutune_dashboard.deps import HttpDep
 router = APIRouter(prefix="/api/feedback", tags=["feedback"])
 overrides_router = APIRouter(prefix="/api/overrides", tags=["overrides"])
 
-FeedbackType = Literal["title", "chorus"]
+FeedbackType = Literal["title", "chorus", "other"]
 FeedbackStatus = Literal["open", "resolved"]
 BACKEND_TIMEOUT_SECONDS = 10.0
 
