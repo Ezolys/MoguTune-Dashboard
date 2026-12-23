@@ -150,6 +150,17 @@ async def test_delete_feedback_proxies_and_passes_conflict(monkeypatch: pytest.M
 	assert exc_info.value.detail == "Feedback has overrides"
 
 
+async def test_path_params_are_percent_encoded(monkeypatch: pytest.MonkeyPatch) -> None:
+	monkeypatch.setattr(feedback, "get_settings", _get_settings)
+	http = FakeHttp(FakeResponse(payload={"detail": "OK", "data": {"deleted": 1}}))
+	await feedback.delete_feedback("abc?x=1#frag", http=http)
+	assert http.calls[0][:2] == ("DELETE", "http://backend:2334/feedback/abc%3Fx%3D1%23frag")
+
+	http = FakeHttp(FakeResponse(payload={"detail": "OK", "data": {"deleted": 1}}))
+	await feedback.delete_title_override("vid?x=1#frag", http=http)
+	assert http.calls[0][:2] == ("DELETE", "http://backend:2334/overrides/titles/vid%3Fx%3D1%23frag")
+
+
 async def test_missing_backend_url_returns_503(monkeypatch: pytest.MonkeyPatch) -> None:
 	monkeypatch.setattr(feedback, "get_settings", lambda: _settings(backend_api_url=""))
 	http = FakeHttp(FakeResponse(payload={"detail": "OK", "data": {"items": [], "total": 0}}))

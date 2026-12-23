@@ -107,17 +107,27 @@ async def csrf_middleware(request: Request, call_next: RequestResponseEndpoint) 
 		return await call_next(request)
 
 	origin = request.headers.get("origin")
-	if origin:
-		settings = get_settings()
-		# Cloudflare Tunnel 越しでは X-Forwarded-Proto が実際のスキームになる
-		scheme = request.headers.get("x-forwarded-proto", request.url.scheme)
-		host = request.headers.get("host", "")
-		allowed = settings.allowed_origins or {f"{scheme}://{host}"}
-		if origin.rstrip("/") not in allowed:
-			logger.warning("Origin を拒否: %s", origin)
-			return JSONResponse(status_code=403, content={"detail": "Origin が許可されていません"})
+	if not origin:
+		return JSONResponse(status_code=403, content={"detail": "Origin ヘッダーがありません"})
+	settings = get_settings()
+	# Cloudflare Tunnel 越しでは X-Forwarded-Proto が実際のスキームになる
+	scheme = request.headers.get("x-forwarded-proto", request.url.scheme)
+	host = request.headers.get("host", "")
+	allowed = settings.allowed_origins or {f"{scheme}://{host}"}
+	if origin.rstrip("/") not in allowed:
+		logger.warning("Origin を拒否: %s", origin)
+		return JSONResponse(status_code=403, content={"detail": "Origin が許可されていません"})
 
 	return await call_next(request)
+
+
+@app.middleware("http")
+async def security_headers_middleware(request: Request, call_next: RequestResponseEndpoint) -> Response:
+	"""クリックジャッキング防御ヘッダーを全応答へ付与する"""
+	response = await call_next(request)
+	response.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
+	response.headers["X-Frame-Options"] = "DENY"
+	return response
 
 
 @app.get(HEALTH_PATH, include_in_schema=False)

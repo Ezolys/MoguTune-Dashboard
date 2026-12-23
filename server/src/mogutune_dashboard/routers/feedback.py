@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from http import HTTPStatus
 from typing import Annotated, Any, Literal
+from urllib.parse import quote
 
 import httpx2 as httpx
 from fastapi import APIRouter, HTTPException, Query
@@ -134,7 +135,7 @@ async def fix_feedback_title(
 	return await _backend_request(
 		http,
 		"PUT",
-		f"/feedback/{feedback_id}/title",
+		f"/feedback/{quote(feedback_id, safe='')}/title",
 		payload={"title": payload.title, "artist": payload.artist, "updated_by": user.display_name},
 	)
 
@@ -150,7 +151,7 @@ async def fix_feedback_chorus(
 	return await _backend_request(
 		http,
 		"PUT",
-		f"/feedback/{feedback_id}/chorus",
+		f"/feedback/{quote(feedback_id, safe='')}/chorus",
 		payload={"start_time": payload.start_time, "end_time": payload.end_time, "updated_by": user.display_name},
 	)
 
@@ -158,16 +159,16 @@ async def fix_feedback_chorus(
 @router.delete("/{feedback_id}")
 async def delete_feedback(feedback_id: str, http: HttpDep) -> dict[str, Any]:
 	"""フィードバックを削除する (上書きがある場合はバックエンドが 409 を返す)"""
-	return await _backend_request(http, "DELETE", f"/feedback/{feedback_id}")
+	return await _backend_request(http, "DELETE", f"/feedback/{quote(feedback_id, safe='')}")
 
 
 @overrides_router.delete("/titles/{video_id}")
 async def delete_title_override(video_id: str, http: HttpDep) -> dict[str, Any]:
 	"""楽曲名の手動上書きを解除する"""
-	return await _backend_request(http, "DELETE", f"/overrides/titles/{video_id}")
+	return await _backend_request(http, "DELETE", f"/overrides/titles/{quote(video_id, safe='')}")
 
 
 @overrides_router.delete("/chorus/{video_id}")
 async def delete_chorus_override(video_id: str, http: HttpDep) -> dict[str, Any]:
 	"""サビ位置の手動上書きを解除する"""
-	return await _backend_request(http, "DELETE", f"/overrides/chorus/{video_id}")
+	return await _backend_request(http, "DELETE", f"/overrides/chorus/{quote(video_id, safe='')}")

@@ -5,10 +5,11 @@
 from __future__ import annotations
 
 from typing import Annotated
+from urllib.parse import quote, urlparse
 
 import httpx2 as httpx
 from fastapi import APIRouter, HTTPException, Query, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from mogutune_dashboard.config import get_settings
 
@@ -17,11 +18,43 @@ router = APIRouter(prefix="/api/analysis", tags=["analysis"])
 REQUEST_TIMEOUT_SECONDS = 60.0
 
 
+ALLOWED_URL_HOSTS = frozenset(
+	{
+		"youtube.com",
+		"www.youtube.com",
+		"m.youtube.com",
+		"music.youtube.com",
+		"youtu.be",
+		"open.spotify.com",
+		"soundcloud.com",
+		"www.soundcloud.com",
+		"m.soundcloud.com",
+	}
+)
+
+
 class AnalysisQueueBody(BaseModel):
 	"""手動解析リクエスト"""
 
 	url: str
 	force: bool = False
+
+	@field_validator("url")
+	@classmethod
+	def _validate_url(cls, value: str) -> str:
+		"""解析対象を既知の音楽サービス URL に限定する"""
+		parsed = urlparse(value)
+		if (
+			parsed.scheme != "https"
+			or parsed.hostname is None
+			or parsed.hostname.lower() not in ALLOWED_URL_HOSTS
+			or parsed.username is not None
+			or parsed.password is not None
+			or parsed.port is not None
+		):
+			message = "解析できない URL です"
+			raise ValueError(message)
+		return value
 
 
 def _backend() -> tuple[str, str]:
@@ -86,7 +119,7 @@ async def analysis_queue_status(request: Request) -> object:
 @router.get("/{video_id}")
 async def analysis_detail(request: Request, video_id: str) -> object:
 	"""1曲の解析詳細を返す"""
-	return await _request(request, "GET", f"/analysis/{video_id}")
+	return await _request(request, "GET", f"/analysis/{quote(video_id, safe='')}")
 
 
 @router.post("/queue")

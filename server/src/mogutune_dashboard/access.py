@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 
 ALGORITHMS = ["RS256"]
 JWKS_CACHE_SECONDS = 600.0
+JWKS_MIN_REFRESH_SECONDS = 60.0
 AUTH_HEADER = "Cf-Access-Jwt-Assertion"
 
 _ERR_HEADER = "トークンのヘッダを解析できません"
@@ -68,6 +69,7 @@ class AccessVerifier:
 		self._client = client
 		self._keys: dict[str, dict] = {}
 		self._fetched_at: datetime.datetime | None = None
+		self._last_attempt: datetime.datetime | None = None
 		self._lock = asyncio.Lock()
 		self._allowed_emails = frozenset(email.lower() for email in settings.allowed_emails)
 
@@ -104,16 +106,19 @@ class AccessVerifier:
 		if not isinstance(kid, str):
 			raise AccessDeniedError(_ERR_NO_KID)
 
+		now = datetime.datetime.now(tz=datetime.UTC)
 		async with self._lock:
-			expired = (
-				self._fetched_at is None or (datetime.datetime.now(tz=datetime.UTC) - self._fetched_at).total_seconds() > JWKS_CACHE_SECONDS
-			)
-			if kid not in self._keys or expired:
-				try:
-					await self._fetch_keys()
-				except (httpx.HTTPError, TypeError, ValueError) as e:
-					raise AccessDeniedError(_ERR_JWKS) from e
-			key_data = self._keys.get(kid)
+			expired = self._fetched_at is None or (now - self._fetched_at).total_seconds() > JWKS_CACHE_SECONDS
+			cooldown_over = self._last_attempt is None or (now - self._last_attempt).total_seconds() >= JWKS_MIN_REFRESH_SECONDS
+			should_fetch = (kid not in self._keys or expired) and cooldown_over
+			if should_fetch:
+				self._last_attempt = now
+		if should_fetch:
+			try:
+				await self._fetch_keys()
+			except (httpx.HTTPError, TypeError, ValueError) as e:
+				raise AccessDeniedError(_ERR_JWKS) from e
+		key_data = self._keys.get(kid)
 
 		if key_data is None:
 			raise AccessDeniedError(_ERR_KEY_NOT_FOUND)

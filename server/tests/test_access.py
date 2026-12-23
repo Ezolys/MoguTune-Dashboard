@@ -49,7 +49,7 @@ def jwk(rsa_key: Any) -> dict:  # noqa: ANN401
 	return data
 
 
-def _token(private_key: Any, **claims: Any) -> str:  # noqa: ANN401
+def _token(private_key: Any, *, kid: str = KID, **claims: Any) -> str:  # noqa: ANN401
 	now = datetime.datetime.now(tz=datetime.UTC)
 	payload: dict[str, Any] = {
 		"aud": AUDIENCE,
@@ -60,7 +60,7 @@ def _token(private_key: Any, **claims: Any) -> str:  # noqa: ANN401
 		"sub": "user-1",
 	}
 	payload.update(claims)
-	return jwt.encode(payload, private_key, algorithm="RS256", headers={"kid": KID})
+	return jwt.encode(payload, private_key, algorithm="RS256", headers={"kid": kid})
 
 
 def _verifier(settings: Settings, jwk: dict) -> AccessVerifier:
@@ -113,6 +113,62 @@ async def test_verify_unknown_kid(rsa_key: Any) -> None:  # noqa: ANN401
 	verifier._fetch_keys = fail_fetch  # type: ignore[method-assign]
 	with pytest.raises(AccessDeniedError, match="JWKS"):
 		await verifier.verify(_token(rsa_key))
+
+
+async def test_unknown_kid_does_not_refetch_within_cooldown(rsa_key: Any, jwk: dict) -> None:  # noqa: ANN401
+	verifier = _verifier(_settings(), jwk)
+	verifier._keys = {}
+	calls = 0
+
+	async def fetch() -> None:
+		nonlocal calls
+		calls += 1
+		verifier._keys = {KID: jwk}
+
+	verifier._fetch_keys = fetch  # type: ignore[method-assign]
+	token = _token(rsa_key, kid="unknown-kid")
+	with pytest.raises(AccessDeniedError, match="署名鍵"):
+		await verifier.verify(token)
+	with pytest.raises(AccessDeniedError, match="署名鍵"):
+		await verifier.verify(token)
+	assert calls == 1
+
+
+async def test_fetch_failure_is_not_retried_within_cooldown(rsa_key: Any, jwk: dict) -> None:  # noqa: ANN401
+	verifier = _verifier(_settings(), jwk)
+	verifier._keys = {}
+	calls = 0
+
+	async def fail_fetch() -> None:
+		nonlocal calls
+		calls += 1
+		message = "no jwks"
+		raise ValueError(message)
+
+	verifier._fetch_keys = fail_fetch  # type: ignore[method-assign]
+	with pytest.raises(AccessDeniedError, match="JWKS"):
+		await verifier.verify(_token(rsa_key))
+	with pytest.raises(AccessDeniedError, match="署名鍵"):
+		await verifier.verify(_token(rsa_key))
+	assert calls == 1
+
+
+async def test_expired_cache_refetches_after_cooldown(rsa_key: Any, jwk: dict) -> None:  # noqa: ANN401
+	verifier = _verifier(_settings(), jwk)
+	old = datetime.datetime.now(tz=datetime.UTC) - datetime.timedelta(seconds=700)
+	verifier._fetched_at = old
+	verifier._last_attempt = old
+	calls = 0
+
+	async def fetch() -> None:
+		nonlocal calls
+		calls += 1
+		verifier._fetched_at = datetime.datetime.now(tz=datetime.UTC)
+
+	verifier._fetch_keys = fetch  # type: ignore[method-assign]
+	user = await verifier.verify(_token(rsa_key))
+	assert user.email == "user@example.com"
+	assert calls == 1
 
 
 async def test_verify_invalid_token(jwk: dict) -> None:
