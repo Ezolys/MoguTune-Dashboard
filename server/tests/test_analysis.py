@@ -9,10 +9,12 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from fastapi import HTTPException
 from pydantic import ValidationError
 
 from mogutune_dashboard.config import Settings
 from mogutune_dashboard.routers import analysis
+from mogutune_dashboard.routers.paths import check_path_param
 
 
 class FakeResponse:
@@ -110,3 +112,14 @@ async def test_detail_encodes_video_id(monkeypatch: pytest.MonkeyPatch) -> None:
 	result = await analysis.analysis_detail(FakeRequest(http), "vid?x=1#frag")  # type: ignore[arg-type]
 	assert result == {"video_id": "vid"}
 	assert http.calls[0][:2] == ("GET", "http://backend:2334/analysis/vid%3Fx%3D1%23frag")
+
+
+@pytest.mark.parametrize("value", ["", ".", ".."])
+def test_path_param_rejects_dot_segments(value: str) -> None:
+	with pytest.raises(HTTPException) as exc_info:
+		check_path_param(value, "video_id")
+	assert exc_info.value.status_code == 400
+
+
+def test_path_param_allows_normal_id() -> None:
+	assert check_path_param("dQw4w9WgXcQ", "video_id") == "dQw4w9WgXcQ"

@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, field_validator
 
 from mogutune_dashboard.config import get_settings
+from mogutune_dashboard.routers.paths import check_path_param
 
 router = APIRouter(prefix="/api/analysis", tags=["analysis"])
 
@@ -119,6 +120,7 @@ async def analysis_queue_status(request: Request) -> object:
 @router.get("/{video_id}")
 async def analysis_detail(request: Request, video_id: str) -> object:
 	"""1曲の解析詳細を返す"""
+	check_path_param(video_id, "video_id")
 	return await _request(request, "GET", f"/analysis/{quote(video_id, safe='')}")
 
 

@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from mogutune_dashboard.access import CurrentUser
 from mogutune_dashboard.config import get_settings
 from mogutune_dashboard.deps import HttpDep
+from mogutune_dashboard.routers.paths import check_path_param
 from mogutune_dashboard.utils import id_str
 
 router = APIRouter(prefix="/api/feedback", tags=["feedback"])
@@ -132,6 +133,7 @@ async def fix_feedback_title(
 	user: CurrentUser,
 ) -> dict[str, Any]:
 	"""フィードバックの動画へ楽曲名の手動上書きを保存する"""
+	check_path_param(feedback_id, "feedback_id")
 	return await _backend_request(
 		http,
 		"PUT",
@@ -148,6 +150,7 @@ async def fix_feedback_chorus(
 	user: CurrentUser,
 ) -> dict[str, Any]:
 	"""フィードバックの動画へサビ位置の手動上書きを保存する"""
+	check_path_param(feedback_id, "feedback_id")
 	return await _backend_request(
 		http,
 		"PUT",
@@ -159,16 +162,19 @@ async def fix_feedback_chorus(
 @router.delete("/{feedback_id}")
 async def delete_feedback(feedback_id: str, http: HttpDep) -> dict[str, Any]:
 	"""フィードバックを削除する (上書きがある場合はバックエンドが 409 を返す)"""
+	check_path_param(feedback_id, "feedback_id")
 	return await _backend_request(http, "DELETE", f"/feedback/{quote(feedback_id, safe='')}")
 
 
 @overrides_router.delete("/titles/{video_id}")
 async def delete_title_override(video_id: str, http: HttpDep) -> dict[str, Any]:
 	"""楽曲名の手動上書きを解除する"""
+	check_path_param(video_id, "video_id")
 	return await _backend_request(http, "DELETE", f"/overrides/titles/{quote(video_id, safe='')}")
 
 
 @overrides_router.delete("/chorus/{video_id}")
 async def delete_chorus_override(video_id: str, http: HttpDep) -> dict[str, Any]:
 	"""サビ位置の手動上書きを解除する"""
+	check_path_param(video_id, "video_id")
 	return await _backend_request(http, "DELETE", f"/overrides/chorus/{quote(video_id, safe='')}")
