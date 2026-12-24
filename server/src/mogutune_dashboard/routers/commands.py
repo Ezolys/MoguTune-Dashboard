@@ -17,6 +17,8 @@ from mogutune_dashboard.utils import daily_rows, date_string_expr, days_ago, fil
 router = APIRouter(prefix="/api/commands", tags=["commands"])
 
 LOG_LIMIT = 200
+LOG_TTL_DAYS = 90
+"""command_logs の保持期間 (Bot 側 telemetry.py の TTL に一致)"""
 FILTER_DAYS = 90
 """フィルター候補を集める対象期間 (日)"""
 
@@ -111,10 +113,10 @@ async def command_logs(  # noqa: PLR0913, PLR0917
 	guild_id: Annotated[int | None, Query()] = None,
 	command: Annotated[str | None, Query()] = None,
 	ok: Annotated[bool | None, Query()] = None,
-	query_text: Annotated[str | None, Query(alias="q")] = None,
+	query_text: Annotated[str | None, Query(alias="q", max_length=200)] = None,
 ) -> dict:
 	"""コマンド実行ログの一覧を返す"""
-	query: dict = {}
+	query: dict = {"created_at": {"$gte": days_ago(LOG_TTL_DAYS)}}
 	if guild_id is not None:
 		query["guild_id"] = guild_id
 	if command:

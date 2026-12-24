@@ -17,6 +17,8 @@ from mogutune_dashboard.utils import daily_rows, date_string_expr, days_ago, fil
 router = APIRouter(prefix="/api/errors", tags=["errors"])
 
 ERROR_LIMIT = 200
+ERROR_TTL_DAYS = 180
+"""internal_errors の保持期間 (Bot 側 telemetry.py の TTL に一致)"""
 SIGNATURE_LIMIT = 20
 
 
@@ -79,10 +81,10 @@ async def list_errors(
 	limit: Annotated[int, Query(ge=1, le=ERROR_LIMIT)] = 50,
 	offset: Annotated[int, Query(ge=0)] = 0,
 	source: Annotated[str | None, Query()] = None,
-	query_text: Annotated[str | None, Query(alias="q")] = None,
+	query_text: Annotated[str | None, Query(alias="q", max_length=200)] = None,
 ) -> dict:
 	"""内部エラーの一覧を返す (トレースバックは含まない)"""
-	query: dict = {}
+	query: dict = {"created_at": {"$gte": days_ago(ERROR_TTL_DAYS)}}
 	if source:
 		query["source"] = source
 	if query_text:
