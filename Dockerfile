@@ -2,7 +2,8 @@
 FROM node:22-alpine AS client-build
 
 WORKDIR /client
-COPY client/package.json client/package-lock.json ./
+# .npmrc (ignore-scripts=true) を依存インストール前に配置して lifecycle script を抑止する
+COPY client/package.json client/package-lock.json client/.npmrc ./
 RUN npm ci
 COPY client/ ./
 RUN npm run build
