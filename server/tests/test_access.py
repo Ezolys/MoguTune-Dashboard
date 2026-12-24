@@ -171,6 +171,22 @@ async def test_expired_cache_refetches_after_cooldown(rsa_key: Any, jwk: dict) -
 	assert calls == 1
 
 
+async def test_expired_cache_rejects_stale_key_within_cooldown(rsa_key: Any, jwk: dict) -> None:  # noqa: ANN401
+	verifier = _verifier(_settings(), jwk)
+	old = dt.datetime.now(tz=dt.UTC) - dt.timedelta(seconds=700)
+	verifier._fetched_at = old
+	verifier._last_attempt = dt.datetime.now(tz=dt.UTC)  # 更新失敗直後のクールダウン中を再現
+
+	async def fail_fetch() -> None:
+		message = "no jwks"
+		raise ValueError(message)
+
+	verifier._fetch_keys = fail_fetch  # type: ignore[method-assign]
+	# キャッシュ切れで更新できない間は古い鍵での検証を拒否する
+	with pytest.raises(AccessDeniedError, match="JWKS"):
+		await verifier.verify(_token(rsa_key))
+
+
 async def test_verify_invalid_token(jwk: dict) -> None:
 	verifier = _verifier(_settings(), jwk)
 	with pytest.raises(AccessDeniedError, match="ヘッダ"):

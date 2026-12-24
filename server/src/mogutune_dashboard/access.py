@@ -118,6 +118,9 @@ class AccessVerifier:
 				await self._fetch_keys()
 			except (httpx.HTTPError, TypeError, ValueError) as e:
 				raise AccessDeniedError(_ERR_JWKS) from e
+		elif expired:
+			# キャッシュ切れの鍵は更新が成功するまで使用しない (クールダウン中は拒否して再取得を待つ)
+			raise AccessDeniedError(_ERR_JWKS)
 		key_data = self._keys.get(kid)
 
 		if key_data is None:
