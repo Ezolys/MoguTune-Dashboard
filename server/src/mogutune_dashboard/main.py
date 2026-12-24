@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import logging
 import tomllib
 from contextlib import asynccontextmanager
@@ -53,7 +53,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 	app.state.verifier = AccessVerifier(settings, app.state.http)
 	# /about 用に起動時点のバージョンを bot_state へ保存する (失敗しても起動は継続)
 	try:
-		now = datetime.datetime.now(tz=datetime.UTC)
+		now = dt.datetime.now(tz=dt.UTC)
 		await app.state.db["bot_state"].update_one(
 			{"_id": DASHBOARD_STATE_ID},
 			{"$set": {"version": _load_version(), "updated_at": now}},

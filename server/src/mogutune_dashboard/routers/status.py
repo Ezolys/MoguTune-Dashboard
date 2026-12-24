@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 from fastapi import APIRouter
 
@@ -26,10 +26,10 @@ async def get_status(db: DbDep) -> dict:
 
 	updated_at = doc.get("updated_at")
 	online = False
-	if isinstance(updated_at, datetime.datetime):
+	if isinstance(updated_at, dt.datetime):
 		if updated_at.tzinfo is None:
-			updated_at = updated_at.replace(tzinfo=datetime.UTC)
-		online = (datetime.datetime.now(tz=datetime.UTC) - updated_at).total_seconds() <= ONLINE_THRESHOLD_SECONDS
+			updated_at = updated_at.replace(tzinfo=dt.UTC)
+		online = (dt.datetime.now(tz=dt.UTC) - updated_at).total_seconds() <= ONLINE_THRESHOLD_SECONDS
 
 	status = {key: value for key, value in doc.items() if key != "_id"}
 	sessions = status.get("active_sessions")

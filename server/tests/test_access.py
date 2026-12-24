@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import json
 from typing import Any
 
@@ -50,12 +50,12 @@ def jwk(rsa_key: Any) -> dict:  # noqa: ANN401
 
 
 def _token(private_key: Any, *, kid: str = KID, **claims: Any) -> str:  # noqa: ANN401
-	now = datetime.datetime.now(tz=datetime.UTC)
+	now = dt.datetime.now(tz=dt.UTC)
 	payload: dict[str, Any] = {
 		"aud": AUDIENCE,
 		"iss": TEAM_DOMAIN,
 		"iat": now,
-		"exp": now + datetime.timedelta(minutes=5),
+		"exp": now + dt.timedelta(minutes=5),
 		"email": "user@example.com",
 		"sub": "user-1",
 	}
@@ -66,7 +66,7 @@ def _token(private_key: Any, *, kid: str = KID, **claims: Any) -> str:  # noqa: 
 def _verifier(settings: Settings, jwk: dict) -> AccessVerifier:
 	verifier = AccessVerifier(settings, httpx.AsyncClient())
 	verifier._keys = {KID: jwk}
-	verifier._fetched_at = datetime.datetime.now(tz=datetime.UTC)
+	verifier._fetched_at = dt.datetime.now(tz=dt.UTC)
 	return verifier
 
 
@@ -91,7 +91,7 @@ async def test_verify_denied_email(rsa_key: Any, jwk: dict) -> None:  # noqa: AN
 
 async def test_verify_expired(rsa_key: Any, jwk: dict) -> None:  # noqa: ANN401
 	verifier = _verifier(_settings(), jwk)
-	expired = datetime.datetime.now(tz=datetime.UTC) - datetime.timedelta(minutes=5)
+	expired = dt.datetime.now(tz=dt.UTC) - dt.timedelta(minutes=5)
 	with pytest.raises(AccessDeniedError, match="検証に失敗"):
 		await verifier.verify(_token(rsa_key, exp=expired))
 
@@ -155,7 +155,7 @@ async def test_fetch_failure_is_not_retried_within_cooldown(rsa_key: Any, jwk: d
 
 async def test_expired_cache_refetches_after_cooldown(rsa_key: Any, jwk: dict) -> None:  # noqa: ANN401
 	verifier = _verifier(_settings(), jwk)
-	old = datetime.datetime.now(tz=datetime.UTC) - datetime.timedelta(seconds=700)
+	old = dt.datetime.now(tz=dt.UTC) - dt.timedelta(seconds=700)
 	verifier._fetched_at = old
 	verifier._last_attempt = old
 	calls = 0
@@ -163,7 +163,7 @@ async def test_expired_cache_refetches_after_cooldown(rsa_key: Any, jwk: dict) -
 	async def fetch() -> None:
 		nonlocal calls
 		calls += 1
-		verifier._fetched_at = datetime.datetime.now(tz=datetime.UTC)
+		verifier._fetched_at = dt.datetime.now(tz=dt.UTC)
 
 	verifier._fetch_keys = fetch  # type: ignore[method-assign]
 	user = await verifier.verify(_token(rsa_key))

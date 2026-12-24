@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 from typing import TYPE_CHECKING, Any
 
 from bson import ObjectId
@@ -16,10 +16,10 @@ if TYPE_CHECKING:
 
 def to_jsonable(value: Any) -> Any:  # noqa: ANN401
 	"""MongoDB の値を JSON 化できる値へ変換する"""
-	if isinstance(value, datetime.datetime):
+	if isinstance(value, dt.datetime):
 		if value.tzinfo is None:
-			value = value.replace(tzinfo=datetime.UTC)
-		return value.astimezone(datetime.UTC).isoformat()
+			value = value.replace(tzinfo=dt.UTC)
+		return value.astimezone(dt.UTC).isoformat()
 	if isinstance(value, ObjectId):
 		return str(value)
 	if isinstance(value, dict):
@@ -43,15 +43,15 @@ def session_json(session: dict) -> dict:
 	return result
 
 
-def days_ago(days: int, now: datetime.datetime | None = None) -> datetime.datetime:
+def days_ago(days: int, now: dt.datetime | None = None) -> dt.datetime:
 	"""指定日数前の時刻 (UTC) を返す"""
-	return (now or datetime.datetime.now(tz=datetime.UTC)) - datetime.timedelta(days=days)
+	return (now or dt.datetime.now(tz=dt.UTC)) - dt.timedelta(days=days)
 
 
-def recent_days(days: int, tz: ZoneInfo, now: datetime.datetime | None = None) -> list[str]:
+def recent_days(days: int, tz: ZoneInfo, now: dt.datetime | None = None) -> list[str]:
 	"""直近 days 日分の日付 (YYYY-MM-DD) を古い順で返す"""
-	current = (now or datetime.datetime.now(tz=datetime.UTC)).astimezone(tz)
-	return [(current.date() - datetime.timedelta(days=offset)).isoformat() for offset in range(days - 1, -1, -1)]
+	current = (now or dt.datetime.now(tz=dt.UTC)).astimezone(tz)
+	return [(current.date() - dt.timedelta(days=offset)).isoformat() for offset in range(days - 1, -1, -1)]
 
 
 def date_string_expr(field: str, tz: str) -> dict:

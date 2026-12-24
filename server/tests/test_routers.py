@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 import pytest
 
@@ -111,7 +111,7 @@ async def test_quiz_guilds_aggregates() -> None:
 			"completed": 4,
 			"questions": 30,
 			"participants": 12,
-			"last_ended_at": datetime.datetime(2026, 1, 2, tzinfo=datetime.UTC),
+			"last_ended_at": dt.datetime(2026, 1, 2, tzinfo=dt.UTC),
 		}
 	]
 	collection = FakeCollection(rows)
@@ -136,7 +136,7 @@ async def test_quiz_playlists_aggregates() -> None:
 				"completed": 2,
 				"questions": 25,
 				"participants": 9,
-				"last_used_at": datetime.datetime(2026, 1, 3, tzinfo=datetime.UTC),
+				"last_used_at": dt.datetime(2026, 1, 3, tzinfo=dt.UTC),
 			}
 		],
 		"total": [{"count": 1}],
@@ -302,7 +302,7 @@ async def test_error_summary_aggregates() -> None:
 				"source": "QuizCommands.play",
 				"description": "desc",
 				"error_code": "01900000-0000-7000-8000-000000000001",
-				"last_seen": datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC),
+				"last_seen": dt.datetime(2026, 1, 1, tzinfo=dt.UTC),
 			}
 		],
 	}

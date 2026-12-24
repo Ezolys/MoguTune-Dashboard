@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
@@ -41,7 +41,7 @@ async def update_maintenance(payload: MaintenanceUpdate, db: DbDep, user: Curren
 	message = payload.message.strip() if payload.message else None
 	if message == "":
 		message = None
-	now = datetime.datetime.now(tz=datetime.UTC)
+	now = dt.datetime.now(tz=dt.UTC)
 	updated_by = user.display_name
 	await db["bot_state"].update_one(
 		{"_id": STATE_ID},

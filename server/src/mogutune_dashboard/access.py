@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import asyncio
-import datetime
+import datetime as dt
 import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Annotated
@@ -68,8 +68,8 @@ class AccessVerifier:
 		self._settings = settings
 		self._client = client
 		self._keys: dict[str, dict] = {}
-		self._fetched_at: datetime.datetime | None = None
-		self._last_attempt: datetime.datetime | None = None
+		self._fetched_at: dt.datetime | None = None
+		self._last_attempt: dt.datetime | None = None
 		self._lock = asyncio.Lock()
 		self._allowed_emails = frozenset(email.lower() for email in settings.allowed_emails)
 
@@ -106,7 +106,7 @@ class AccessVerifier:
 		if not isinstance(kid, str):
 			raise AccessDeniedError(_ERR_NO_KID)
 
-		now = datetime.datetime.now(tz=datetime.UTC)
+		now = dt.datetime.now(tz=dt.UTC)
 		async with self._lock:
 			expired = self._fetched_at is None or (now - self._fetched_at).total_seconds() > JWKS_CACHE_SECONDS
 			cooldown_over = self._last_attempt is None or (now - self._last_attempt).total_seconds() >= JWKS_MIN_REFRESH_SECONDS
@@ -138,5 +138,5 @@ class AccessVerifier:
 			message = "JWKS の形式が不正です"
 			raise TypeError(message)
 		self._keys = {key["kid"]: key for key in keys if isinstance(key, dict) and isinstance(key.get("kid"), str)}
-		self._fetched_at = datetime.datetime.now(tz=datetime.UTC)
+		self._fetched_at = dt.datetime.now(tz=dt.UTC)
 		logger.debug("Cloudflare Access の JWKS を更新: %d keys", len(self._keys))
