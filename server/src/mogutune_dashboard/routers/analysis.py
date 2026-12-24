@@ -4,19 +4,25 @@
 
 from __future__ import annotations
 
+import time
+from collections import defaultdict, deque
 from typing import Annotated
 from urllib.parse import quote, urlparse
 
 import httpx2 as httpx
 from fastapi import APIRouter, HTTPException, Query, Request
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
+from mogutune_dashboard.access import CurrentUser
 from mogutune_dashboard.config import get_settings
 from mogutune_dashboard.routers.paths import check_path_param
 
 router = APIRouter(prefix="/api/analysis", tags=["analysis"])
 
 REQUEST_TIMEOUT_SECONDS = 60.0
+URL_MAX_LENGTH = 2048
+QUEUE_RATE_LIMIT = 10
+QUEUE_RATE_WINDOW_SECONDS = 60.0
 
 
 ALLOWED_URL_HOSTS = frozenset(
@@ -37,7 +43,7 @@ ALLOWED_URL_HOSTS = frozenset(
 class AnalysisQueueBody(BaseModel):
 	"""手動解析リクエスト"""
 
-	url: str
+	url: str = Field(max_length=URL_MAX_LENGTH)
 	force: bool = False
 
 	@field_validator("url")
@@ -62,6 +68,21 @@ def _backend() -> tuple[str, str]:
 	"""バックエンド API の URL とシークレットを返す"""
 	settings = get_settings()
 	return settings.backend_api_url.rstrip("/"), settings.backend_api_secret
+
+
+_queue_attempts: dict[str, deque[float]] = defaultdict(deque)
+"""ユーザーごとの手動解析投入時刻 (プロセス再起動でリセットされる簡易実装)"""
+
+
+def check_queue_rate_limit(user_key: str) -> None:
+	"""ユーザーごとの手動解析投入をレート制限する (10 リクエスト/分)"""
+	now = time.monotonic()
+	attempts = _queue_attempts[user_key]
+	while attempts and now - attempts[0] > QUEUE_RATE_WINDOW_SECONDS:
+		attempts.popleft()
+	if len(attempts) >= QUEUE_RATE_LIMIT:
+		raise HTTPException(status_code=429, detail="手動解析の投入が集中しています。しばらく待ってから再試行してください")
+	attempts.append(now)
 
 
 async def _request(request: Request, method: str, path: str, **kwargs: object) -> object:
@@ -125,6 +146,7 @@ async def analysis_detail(request: Request, video_id: str) -> object:
 
 
 @router.post("/queue")
-async def analysis_queue(request: Request, body: AnalysisQueueBody) -> object:
+async def analysis_queue(request: Request, body: AnalysisQueueBody, user: CurrentUser) -> object:
 	"""手動解析をキューへ投入する"""
+	check_queue_rate_limit(user.display_name)
 	return await _request(request, "POST", "/analysis/queue", json=body.model_dump())

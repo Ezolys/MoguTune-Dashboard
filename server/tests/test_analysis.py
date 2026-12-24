@@ -123,3 +123,20 @@ def test_path_param_rejects_dot_segments(value: str) -> None:
 
 def test_path_param_allows_normal_id() -> None:
 	assert check_path_param("dQw4w9WgXcQ", "video_id") == "dQw4w9WgXcQ"
+
+
+def test_queue_rejects_overlong_url() -> None:
+	path = "a" * 2048
+	with pytest.raises(ValidationError):
+		analysis.AnalysisQueueBody(url=f"https://www.youtube.com/watch?v={path}")
+
+
+def test_queue_rate_limit() -> None:
+	analysis._queue_attempts.clear()
+	for _ in range(analysis.QUEUE_RATE_LIMIT):
+		analysis.check_queue_rate_limit("user-1")
+	with pytest.raises(HTTPException) as exc_info:
+		analysis.check_queue_rate_limit("user-1")
+	assert exc_info.value.status_code == 429
+	# 別ユーザーには影響しない
+	analysis.check_queue_rate_limit("user-2")
